@@ -380,6 +380,10 @@
       text-decoration: line-through;
     }
 
+    .alive-item.spectating {
+      color: #8eeeff;
+    }
+
     .hud-top-center {
       position: absolute;
       top: max(8px, env(safe-area-inset-top));
@@ -614,18 +618,23 @@
       bottom: max(14px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(18, 24, 22, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(14, 22, 19, 0.9);
+      border: 1px solid rgba(88, 224, 255, 0.34);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
       font-size: 13px;
       font-weight: 700;
       color: #ffd0a1;
       white-space: nowrap;
       pointer-events: auto;
+      z-index: 16;
       display: flex;
       align-items: center;
-      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
     }
 
     /* Game Over overlay (semi-transparent so arena & confetti stay visible) */
@@ -720,7 +729,7 @@
   <div id="menuOverlay" class="overlay">
     <div class="card">
       <h1 class="title">雷射八角籠</h1>
-      <p class="subtitle">躲開雷射，活到最後 · v5</p>
+      <p class="subtitle">躲開雷射，活到最後 · v6</p>
 
       <div class="field-row">
         <label for="playerNameInput">暱稱</label>
@@ -819,7 +828,8 @@
     </div>
 
     <div id="hudSpectatePill" class="hud-bottom-pill hidden">
-      <span>已淘汰 — 觀戰中</span>
+      <span id="hudSpectateText">觀戰中：</span>
+      <button id="btnSpectateSwitch" class="btn-secondary btn-small" type="button">切換觀戰</button>
       <button id="btnSpectateRestart" class="btn-primary btn-small hidden" type="button">再來一局</button>
     </div>
   </div>
@@ -1011,18 +1021,94 @@
     }
 
     /**
-     * Visibility rule: during AIM countdown, only the local alive fighter is visible
-     * (all other fighters and eliminated ghosts are completely hidden until FIRE).
+     * Visibility rule: during AIM countdown, only the active perspective fighter
+     * (the local alive fighter, or the spectated alive fighter after elimination) is visible;
+     * all other fighters and eliminated ghosts are completely hidden until FIRE.
      */
-    function isFighterVisible(fighter, phase, localSlot) {
+    function isFighterVisible(fighter, phase, viewSlot) {
       if (phase === 'AIM') {
-        return fighter.slot === localSlot && fighter.alive;
+        return fighter.slot === viewSlot && fighter.alive;
       }
       return true;
     }
 
-    function getVisibleFighters(fighters, phase, localSlot) {
-      return fighters.filter(f => isFighterVisible(f, phase, localSlot));
+    function getVisibleFighters(fighters, phase, viewSlot) {
+      return fighters.filter(f => isFighterVisible(f, phase, viewSlot));
+    }
+
+    /**
+     * Resolve which alive fighter slot should be spectated when the local fighter is eliminated.
+     * - Returns -1 if local fighter is alive, invalid, or no alive fighters remain.
+     * - Keeps currentSpectateSlot while that fighter remains alive.
+     * - Otherwise auto-switches to the next alive fighter slot (wrapping around).
+     */
+    function resolveSpectateSlot(fighters, localSlot, currentSpectateSlot = -1) {
+      if (!Array.isArray(fighters) || localSlot < 0 || localSlot >= fighters.length) {
+        return -1;
+      }
+      const me = fighters[localSlot];
+      if (!me || me.alive) {
+        return -1;
+      }
+      const aliveSlots = [];
+      for (const f of fighters) {
+        if (f && f.alive && f.slot !== localSlot) {
+          aliveSlots.push(f.slot);
+        }
+      }
+      if (aliveSlots.length === 0) {
+        return -1;
+      }
+      if (aliveSlots.includes(currentSpectateSlot)) {
+        return currentSpectateSlot;
+      }
+      if (typeof currentSpectateSlot === 'number' && currentSpectateSlot >= 0) {
+        const nextHigher = aliveSlots.find(s => s > currentSpectateSlot);
+        if (nextHigher !== undefined) return nextHigher;
+      }
+      return aliveSlots[0];
+    }
+
+    /**
+     * Cycle to the next alive fighter slot when the eliminated local player presses 切換觀戰.
+     */
+    function cycleSpectateSlot(fighters, localSlot, currentSpectateSlot = -1) {
+      if (!Array.isArray(fighters) || localSlot < 0 || localSlot >= fighters.length) {
+        return -1;
+      }
+      const me = fighters[localSlot];
+      if (!me || me.alive) {
+        return -1;
+      }
+      const aliveSlots = [];
+      for (const f of fighters) {
+        if (f && f.alive && f.slot !== localSlot) {
+          aliveSlots.push(f.slot);
+        }
+      }
+      if (aliveSlots.length === 0) {
+        return -1;
+      }
+      const idx = aliveSlots.indexOf(currentSpectateSlot);
+      if (idx === -1) {
+        return aliveSlots[0];
+      }
+      return aliveSlots[(idx + 1) % aliveSlots.length];
+    }
+
+    /**
+     * Active perspective slot: localSlot while local fighter is alive,
+     * otherwise the resolved alive spectate target slot (or -1 if none).
+     */
+    function getPerspectiveSlot(fighters, localSlot, currentSpectateSlot = -1) {
+      if (!Array.isArray(fighters) || localSlot < 0 || localSlot >= fighters.length) {
+        return localSlot;
+      }
+      const me = fighters[localSlot];
+      if (me && me.alive) {
+        return localSlot;
+      }
+      return resolveSpectateSlot(fighters, localSlot, currentSpectateSlot);
     }
 
     // =========================================================================
@@ -2073,7 +2159,7 @@
         ctx.closePath();
       }
 
-      render(state, fx, localSlot, controlsState) {
+      render(state, fx, localSlot, controlsState, viewSlot) {
         const ctx = this.ctx;
         if (!ctx) return;
 
@@ -2124,25 +2210,32 @@
         // 4) Octagon cage floor platform (full size for 3-4 alive; 65% cage walls for 2-alive final duel)
         this._drawCageFloor(ctx, cageR);
 
-        // 5) Own dashed aim line (ONLY local player's aim is visible!)
-        if (state.phase === 'AIM' && localSlot >= 0 && localSlot < state.fighters.length) {
-          const me = state.fighters[localSlot];
-          if (me && me.alive) {
-            this._drawOwnAimLine(ctx, me, cageAp);
+        const perspectiveSlot = (typeof viewSlot === 'number')
+          ? viewSlot
+          : getPerspectiveSlot(state.fighters, localSlot, -1);
+        const activeFocusSlot = (state.phase === 'AIM' || state.phase === 'FIRE')
+          ? perspectiveSlot
+          : localSlot;
+
+        // 5) Dashed aim line for active perspective fighter (local alive fighter, or spectated alive fighter)
+        if (state.phase === 'AIM' && perspectiveSlot >= 0 && perspectiveSlot < state.fighters.length) {
+          const pf = state.fighters[perspectiveSlot];
+          if (pf && pf.alive && typeof pf.aim === 'number' && isFinite(pf.aim)) {
+            this._drawOwnAimLine(ctx, pf, cageAp);
           }
         }
 
         // 9) Fighters sorted by Y (back-to-front depth order)
-        // During AIM countdown, OTHER fighters and eliminated ghosts are completely invisible;
-        // all fighters become visible at FIRE / GAMEOVER (and menu preview IDLE).
-        const visibleFighters = getVisibleFighters(state.fighters, state.phase, localSlot);
+        // During AIM countdown, ONLY the active perspective fighter (self or spectated fighter) is visible;
+        // all other fighters and eliminated ghosts become visible at FIRE / GAMEOVER (and menu preview IDLE).
+        const visibleFighters = getVisibleFighters(state.fighters, state.phase, perspectiveSlot);
         const sortedFighters = [...visibleFighters].sort((a, b) => a.y - b.y);
         // Draw ghosts first so live fighters walk cleanly over them
         for (const f of sortedFighters) {
-          if (!f.alive) this._drawFighter(ctx, f, f.slot === localSlot, state.time);
+          if (!f.alive) this._drawFighter(ctx, f, f.slot === activeFocusSlot, state.time);
         }
         for (const f of sortedFighters) {
-          if (f.alive) this._drawFighter(ctx, f, f.slot === localSlot, state.time);
+          if (f.alive) this._drawFighter(ctx, f, f.slot === activeFocusSlot, state.time);
         }
 
         // 10) Fired laser beams (~0.72s bright glowing lines + muzzle flash)
@@ -4060,6 +4153,8 @@
       touchKnobAim: document.getElementById('touchKnobAim'),
       touchAimArrow: document.getElementById('touchAimArrow'),
       hudSpectatePill: document.getElementById('hudSpectatePill'),
+      hudSpectateText: document.getElementById('hudSpectateText'),
+      btnSpectateSwitch: document.getElementById('btnSpectateSwitch'),
       btnSpectateRestart: document.getElementById('btnSpectateRestart'),
       gameoverOverlay: document.getElementById('gameoverOverlay'),
       gameoverTitle: document.getElementById('gameoverTitle'),
@@ -4089,10 +4184,30 @@
 
     let appMode = 'MENU'; // 'MENU' | 'SINGLE' | 'ONLINE_HOST' | 'ONLINE_GUEST'
     let localSlot = 0;
+    let spectateSlot = -1;
     let lastNetTick = 0;
     let lastProcessedEventId = 0;
     let hudShownGameover = false;
     let latestRematchStatus = { readySlots: [], readyCount: 0, totalHumans: 2, isSelfReady: false };
+
+    function getActiveMatchState() {
+      if (appMode === 'SINGLE' || appMode === 'ONLINE_HOST') return engine;
+      if (appMode === 'ONLINE_GUEST') return guestRenderState;
+      return null;
+    }
+
+    function syncSpectateSlot(state) {
+      if (!state || !Array.isArray(state.fighters)) {
+        spectateSlot = -1;
+        return -1;
+      }
+      if (state.phase !== 'AIM' && state.phase !== 'FIRE') {
+        spectateSlot = -1;
+        return -1;
+      }
+      spectateSlot = resolveSpectateSlot(state.fighters, localSlot, spectateSlot);
+      return spectateSlot;
+    }
 
     function resetRematchState(totalHumans = 2) {
       latestRematchStatus = {
@@ -4237,6 +4352,7 @@
       onStartGame(roster, assignedSlot) {
         appMode = 'ONLINE_GUEST';
         localSlot = assignedSlot;
+        spectateSlot = -1;
         lastProcessedEventId = 0;
         hudShownGameover = false;
         const humanTotal = roster.filter(r => !r.isBot).length || 2;
@@ -4348,6 +4464,7 @@
 
       onDisconnect(desc) {
         appMode = 'MENU';
+        spectateSlot = -1;
         controls.reset();
         ui.errorTitle.textContent = '連線中斷';
         ui.errorDesc.textContent = desc || '與房間的連線已中斷。';
@@ -4410,6 +4527,7 @@
       net.destroy();
       appMode = 'SINGLE';
       localSlot = 0;
+      spectateSlot = -1;
       hudShownGameover = false;
       resetRematchState(1);
       fx.clear();
@@ -4428,6 +4546,7 @@
       sound.unlock();
       appMode = 'ONLINE_HOST';
       localSlot = 0;
+      spectateSlot = -1;
       hudShownGameover = false;
       resetRematchState(net.getHumanCount());
       fx.clear();
@@ -4442,6 +4561,7 @@
     function backToMenu() {
       net.destroy();
       appMode = 'MENU';
+      spectateSlot = -1;
       engine.phase = 'IDLE';
       hudShownGameover = false;
       resetRematchState(2);
@@ -4715,6 +4835,17 @@
       }
     });
 
+    ui.btnSpectateSwitch.addEventListener('click', () => {
+      sound.unlock();
+      const st = getActiveMatchState();
+      if (!st || (st.phase !== 'AIM' && st.phase !== 'FIRE')) return;
+      const nextSlot = cycleSpectateSlot(st.fighters, localSlot, spectateSlot);
+      if (nextSlot >= 0) {
+        spectateSlot = nextSlot;
+        updateHUD(st);
+      }
+    });
+
     ui.btnSpectateRestart.addEventListener('click', () => {
       if (appMode === 'SINGLE') {
         requestFullscreenAndLandscape({ silentIfAlreadyFs: true });
@@ -4757,13 +4888,26 @@
         ui.hudPhase.classList.remove('fire');
       }
 
+      // Resolve spectator target first (auto-switches if spectated fighter died)
+      const me = state.fighters[localSlot];
+      const aliveCount = state.fighters.filter(f => f.alive).length;
+      const spectating = (state.phase === 'AIM' || state.phase === 'FIRE') && me && !me.alive && aliveCount > 0;
+      if (spectating) {
+        spectateSlot = resolveSpectateSlot(state.fighters, localSlot, spectateSlot);
+      } else {
+        spectateSlot = -1;
+      }
+      const spectatedFighter = (spectating && spectateSlot >= 0) ? state.fighters[spectateSlot] : null;
+
       // Top-left alive indicators
       let html = '';
       for (const f of state.fighters) {
         const style = FIGHTER_STYLES[f.slot % FIGHTER_STYLES.length];
         const deadClass = f.alive ? '' : ' dead';
+        const spectateClass = (spectatedFighter && f.slot === spectatedFighter.slot) ? ' spectating' : '';
         const selfTag = f.slot === localSlot ? ' (你)' : '';
-        html += `<div class="alive-item${deadClass}"><span class="dot" style="background:${f.alive ? style.dotColor : '#666'}"></span><span>${escapeHtml(f.name)}${selfTag}</span></div>`;
+        const specTag = (spectatedFighter && f.slot === spectatedFighter.slot) ? ' (觀戰)' : '';
+        html += `<div class="alive-item${deadClass}${spectateClass}"><span class="dot" style="background:${f.alive ? style.dotColor : '#666'}"></span><span>${escapeHtml(f.name)}${selfTag}${specTag}</span></div>`;
       }
       if (ui.aliveList._lastHtml !== html) {
         ui.aliveList.innerHTML = html;
@@ -4771,9 +4915,14 @@
       }
 
       // Spectator pill for local player when eliminated
-      const me = state.fighters[localSlot];
-      const spectating = (state.phase === 'AIM' || state.phase === 'FIRE') && me && !me.alive;
       ui.hudSpectatePill.classList.toggle('hidden', !spectating);
+      if (spectating) {
+        ui.hudSpectateText.textContent = spectatedFighter
+          ? `觀戰中：${spectatedFighter.name}`
+          : '已淘汰';
+        ui.btnSpectateSwitch.classList.toggle('hidden', aliveCount === 0);
+        ui.btnSpectateSwitch.disabled = aliveCount <= 1;
+      }
       ui.btnSpectateRestart.classList.toggle('hidden', appMode !== 'SINGLE');
 
       // Keep circular touch pads visible on touch devices during active match
@@ -4781,7 +4930,7 @@
         inMatch: appMode !== 'MENU',
         isGameover: state.phase === 'GAMEOVER',
         canControl: state.phase === 'AIM' && !!(me && me.alive),
-        currentAim: me ? me.aim : null
+        currentAim: (me && me.alive) ? me.aim : null
       });
 
       // Show game over overlay once when match concludes
@@ -4849,8 +4998,10 @@
           }
         }
 
+        syncSpectateSlot(engine);
         updateHUD(engine);
-        renderer.render(engine, fx, localSlot, controls);
+        const perspectiveSlot = getPerspectiveSlot(engine.fighters, localSlot, spectateSlot);
+        renderer.render(engine, fx, localSlot, controls, perspectiveSlot);
       } else if (appMode === 'ONLINE_GUEST') {
         guestRenderState.time += dt;
 
@@ -4883,8 +5034,10 @@
           }
         }
 
+        syncSpectateSlot(guestRenderState);
         updateHUD(guestRenderState);
-        renderer.render(guestRenderState, fx, localSlot, controls);
+        const perspectiveSlot = getPerspectiveSlot(guestRenderState.fighters, localSlot, spectateSlot);
+        renderer.render(guestRenderState, fx, localSlot, controls, perspectiveSlot);
       } else {
         // Menu atmospheric arena preview
         previewState.time += dt;
@@ -4934,7 +5087,10 @@
       raycastOctagon,
       segmentHitsCircle,
       isFighterVisible,
-      getVisibleFighters
+      getVisibleFighters,
+      resolveSpectateSlot,
+      cycleSpectateSlot,
+      getPerspectiveSlot
     };
 
     renderer.resize();
