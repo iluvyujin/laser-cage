@@ -555,7 +555,7 @@
       </div>
 
       <div class="how-to">
-        移動＋瞄準，倒數結束所有人同時開火。看不到別人的瞄準線，地板每回合縮小，被雷射打中或站在地板外就淘汰。
+        移動＋瞄準，倒數時看不見其他玩家，開火時才現身。地板每回合縮小，被雷射打中或站在地板外就淘汰。
         <div class="fire-note">倒數結束時所有人同時開火！</div>
         <div class="controls-hint">電腦：WASD / 方向鍵移動，滑鼠瞄準｜手機：左半搖桿移動，右半拖曳瞄準</div>
       </div>
@@ -797,6 +797,21 @@
       const ex = cx - qx;
       const ey = cy - qy;
       return (ex * ex + ey * ey) <= r * r;
+    }
+
+    /**
+     * Visibility rule: during AIM countdown, only the local alive fighter is visible
+     * (all other fighters and eliminated ghosts are completely hidden until FIRE).
+     */
+    function isFighterVisible(fighter, phase, localSlot) {
+      if (phase === 'AIM') {
+        return fighter.slot === localSlot && fighter.alive;
+      }
+      return true;
+    }
+
+    function getVisibleFighters(fighters, phase, localSlot) {
+      return fighters.filter(f => isFighterVisible(f, phase, localSlot));
     }
 
     // =========================================================================
@@ -1094,6 +1109,7 @@
         this.eventSeq = 0;
         this.recentEvents = []; // Kept briefly for online snapshot sync
         this.onEvent = null;    // Callback(event) for local audio/FX
+        this.lastSeenFighters = []; // Revealed fighter positions (spawn or previous FIRE) for blind bots
       }
 
       startMatch(roster) {
@@ -1133,7 +1149,17 @@
           };
         });
 
+        this._recordRevealedPositions();
         this._beginAimPhase();
+      }
+
+      _recordRevealedPositions() {
+        this.lastSeenFighters = this.fighters.map(f => ({
+          slot: f.slot,
+          x: f.x,
+          y: f.y,
+          alive: f.alive
+        }));
       }
 
       _createBotMemory(slot) {
@@ -1145,13 +1171,15 @@
           strafeSign: Math.random() < 0.5 ? 1 : -1,
           targetSlot: -1,
           targetSwitchTimer: 0,
+          guessX: 0,
+          guessY: 0,
+          guessInitialized: false,
           aimBias: 0,
           aimBiasTimer: 0,
           dashTriggered: false,
           dashTimer: 0,
           dashX: 0,
-          dashY: 0,
-          trackedVel: [{ vx: 0, vy: 0 }, { vx: 0, vy: 0 }, { vx: 0, vy: 0 }]
+          dashY: 0
         };
       }
 
@@ -1174,12 +1202,13 @@
         this.beams = [];
 
         for (const f of this.fighters) {
-          if (f.isBot && f.bot) {
+          if (f.bot) {
             f.bot.dashTriggered = false;
             f.bot.dashTimer = 0;
             f.bot.wpTimer = 0;
             f.bot.aimBiasTimer = 0;
             f.bot.targetSwitchTimer = 0;
+            f.bot.guessInitialized = false;
           }
         }
       }
@@ -1382,6 +1411,9 @@
           this._emit('elim', { slot, reason, x: f.x, y: f.y });
         }
 
+        // Reveal all positions at FIRE moment so bots only know positions last seen here
+        this._recordRevealedPositions();
+
         // If game is decided (<= 1 alive), still show beams/results clearly (~0.95s) before banner
         const remaining = this.fighters.filter(f => f.alive).length;
         if (remaining <= 1) {
@@ -1389,33 +1421,65 @@
         }
       }
 
-      _updateBot(bot, dt) {
+      _pickBotTargetAndGuess(bot) {
         const mem = bot.bot;
-        const others = this.fighters.filter(f => f.alive && f.slot !== bot.slot);
-        if (others.length === 0) {
-          bot.input.mx = 0;
-          bot.input.my = 0;
+        const seenOthers = this.lastSeenFighters.filter(s => s.alive && s.slot !== bot.slot);
+        if (seenOthers.length === 0) {
+          mem.targetSlot = -1;
+          mem.guessX = 0;
+          mem.guessY = 0;
+          mem.guessInitialized = true;
           return;
         }
 
-        // Track smoothed opponent velocities for realistic lead aiming
-        for (const o of others) {
-          const tv = mem.trackedVel[o.slot];
-          tv.vx += (o.vx - tv.vx) * Math.min(1, dt * 8);
-          tv.vy += (o.vy - tv.vy) * Math.min(1, dt * 8);
+        const chosen = seenOthers[Math.floor(Math.random() * seenOthers.length)];
+        mem.targetSlot = chosen.slot;
+
+        const safeRadius = R_CAGE * this.nextFloorScale;
+        const safeAp = safeRadius * COS_PI_8;
+        const guessAp = Math.max(FIGHTER_R, safeAp - FIGHTER_R * 1.1);
+
+        // Start from target's last-seen position (spawn or previous FIRE), pulled into safe zone
+        const base = { x: chosen.x, y: chosen.y };
+        clampToOctagon(base, guessAp);
+
+        // Add human-like movement guess representing where unseen opponent might wander
+        const roundIdx = Math.min(this.round - 1, 6);
+        const maxDrift = Math.min(guessAp * 0.85, Math.max(42, 118 - roundIdx * 10));
+        const driftAngle = Math.random() * Math.PI * 2;
+        const driftDist = Math.sqrt(Math.random()) * maxDrift;
+        const guess = {
+          x: base.x + Math.cos(driftAngle) * driftDist,
+          y: base.y + Math.sin(driftAngle) * driftDist
+        };
+        clampToOctagon(guess, guessAp);
+
+        mem.guessX = guess.x;
+        mem.guessY = guess.y;
+        mem.guessInitialized = true;
+      }
+
+      _updateBot(bot, dt) {
+        const mem = bot.bot;
+        // Blind play: bots ONLY read lastSeenFighters (spawn or previous FIRE moment),
+        // never live opponent positions, velocities, or aims during countdown.
+        const seenOthers = this.lastSeenFighters.filter(s => s.alive && s.slot !== bot.slot);
+        if (seenOthers.length === 0) {
+          bot.input.mx = 0;
+          bot.input.my = 0;
+          return;
         }
 
         const safeRadius = R_CAGE * this.nextFloorScale;
         const safeAp = safeRadius * COS_PI_8;
         const marginAp = Math.max(FIGHTER_R * 1.15, safeAp - FIGHTER_R * 1.45);
 
-        // Pick or refresh wander waypoint inside next safe floor
+        // Pick or refresh wander waypoint inside next safe floor (no live opponent knowledge)
         mem.wpTimer -= dt;
         const distToWp = Math.hypot(mem.wpX - bot.x, mem.wpY - bot.y);
         if (mem.wpTimer <= 0 || distToWp < 26 || !isInsideOctagon(mem.wpX, mem.wpY, safeRadius * 0.88)) {
           mem.wpTimer = 0.85 + Math.random() * 0.95;
           if (Math.random() < 0.35) mem.strafeSign *= -1;
-          // Choose a point inside safe zone away from others
           let bestX = 0, bestY = 0, bestScore = -Infinity;
           for (let tries = 0; tries < 7; tries++) {
             const a = Math.random() * Math.PI * 2;
@@ -1423,11 +1487,12 @@
             const cx = Math.cos(a) * r;
             const cy = Math.sin(a) * r;
             if (!isInsideOctagon(cx, cy, safeRadius * 0.88)) continue;
-            let minD = Infinity;
-            for (const o of others) {
-              minD = Math.min(minD, Math.hypot(cx - o.x, cy - o.y));
+            const moveDist = Math.hypot(cx - bot.x, cy - bot.y);
+            let minSeenD = Infinity;
+            for (const s of seenOthers) {
+              minSeenD = Math.min(minSeenD, Math.hypot(cx - s.x, cy - s.y));
             }
-            const score = minD + Math.random() * 35;
+            const score = Math.min(moveDist, 140) * 0.65 + Math.min(minSeenD, 140) * 0.45 + Math.random() * 45;
             if (score > bestScore) {
               bestScore = score;
               bestX = cx;
@@ -1438,7 +1503,7 @@
           mem.wpY = bestY;
         }
 
-        // Base steering toward waypoint + continuous strafing so bots never stand still
+        // Base steering toward waypoint + continuous tangential strafe around arena center
         let steerX = mem.wpX - bot.x;
         let steerY = mem.wpY - bot.y;
         const wLen = Math.hypot(steerX, steerY);
@@ -1447,63 +1512,34 @@
           steerY /= wLen;
         }
 
-        // Nearest opponent
-        let nearest = others[0];
-        let nearestDist = Math.hypot(nearest.x - bot.x, nearest.y - bot.y);
-        for (let i = 1; i < others.length; i++) {
-          const d = Math.hypot(others[i].x - bot.x, others[i].y - bot.y);
-          if (d < nearestDist) {
-            nearestDist = d;
-            nearest = others[i];
-          }
+        const centerDist = Math.hypot(bot.x, bot.y);
+        let tanX, tanY;
+        if (centerDist > 12) {
+          tanX = (-bot.y / centerDist) * mem.strafeSign;
+          tanY = (bot.x / centerDist) * mem.strafeSign;
+        } else {
+          const sa = this.time * 1.1 + mem.seed;
+          tanX = Math.cos(sa);
+          tanY = Math.sin(sa);
         }
+        steerX += tanX * 0.58;
+        steerY += tanY * 0.58;
 
-        // Tangential strafe around nearest opponent
-        const toNearX = (nearest.x - bot.x) / Math.max(nearestDist, 1);
-        const toNearY = (nearest.y - bot.y) / Math.max(nearestDist, 1);
-        steerX += -toNearY * mem.strafeSign * 0.62;
-        steerY += toNearX * mem.strafeSign * 0.62;
-
-        // Repulsion from close fighters (keep comfortable distance)
-        for (const o of others) {
-          const dx = bot.x - o.x;
-          const dy = bot.y - o.y;
-          const d = Math.hypot(dx, dy);
-          if (d < 120 && d > 1) {
-            const weight = ((120 - d) / 120) * 1.45;
-            steerX += (dx / d) * weight;
-            steerY += (dy / d) * weight;
-          }
-        }
-
-        // Anti-collinearity: avoid standing in line with the other two fighters
-        if (others.length === 2) {
-          const ax = others[0].x, ay = others[0].y;
-          const bx = others[1].x, by = others[1].y;
-          const abx = bx - ax, aby = by - ay;
-          const abLen = Math.hypot(abx, aby);
-          if (abLen > 15) {
-            const ux = abx / abLen;
-            const uy = aby / abLen;
-            // Signed perpendicular distance from bot to line AB
-            const perpDist = (bot.x - ax) * (-uy) + (bot.y - ay) * ux;
-            if (Math.abs(perpDist) < 58) {
-              const sign = perpDist >= 0 ? 1 : -1;
-              const urgency = ((58 - Math.abs(perpDist)) / 58) * 1.65;
-              steerX += (-uy) * sign * urgency;
-              steerY += ux * sign * urgency;
-            }
-          }
-        }
-
-        // Late-countdown sideways dash (dodge incoming fire)
+        // Late-countdown blind sideways dash (unpredictable dodge without live opponent info)
         if (!mem.dashTriggered && this.timer < 1.35 && this.timer > 0.35) {
           mem.dashTriggered = true;
           if (Math.random() < 0.62) {
             mem.dashTimer = 0.42 + Math.random() * 0.22;
             const dirSign = Math.random() < 0.5 ? 1 : -1;
-            mem.dashX = -toNearY * dirSign;
-            mem.dashY = toNearX * dirSign;
+            const hLen = Math.hypot(steerX, steerY);
+            if (hLen > 0.1) {
+              mem.dashX = (-steerY / hLen) * dirSign;
+              mem.dashY = (steerX / hLen) * dirSign;
+            } else {
+              const da = Math.random() * Math.PI * 2;
+              mem.dashX = Math.cos(da);
+              mem.dashY = Math.sin(da);
+            }
           }
         }
         if (mem.dashTimer > 0) {
@@ -1535,42 +1571,37 @@
           bot.input.my = Math.sin(this.time * 1.3 + mem.seed) * 0.6;
         }
 
-        // --- Aiming with prediction + human-like error (shrinks slightly in later rounds) ---
+        // --- Blind aiming: last-seen target position + movement guess + human-like error ---
         mem.targetSwitchTimer -= dt;
-        const validTarget = others.find(o => o.slot === mem.targetSlot);
-        if (!validTarget || (mem.targetSwitchTimer <= 0 && this.timer > 1.7)) {
-          mem.targetSlot = others[Math.floor(Math.random() * others.length)].slot;
-          mem.targetSwitchTimer = 1.4 + Math.random() * 1.6;
+        const validTarget = seenOthers.find(s => s.slot === mem.targetSlot);
+        if (!mem.guessInitialized || !validTarget || (mem.targetSwitchTimer <= 0 && this.timer > 1.8)) {
+          this._pickBotTargetAndGuess(bot);
+          mem.targetSwitchTimer = 1.8 + Math.random() * 2.0;
         }
-        const target = others.find(o => o.slot === mem.targetSlot) || others[0];
-        const tvel = mem.trackedVel[target.slot];
 
-        // Human-like error: forgiving in rounds 1-2 so a moving player usually survives, sharper later
         const roundIdx = Math.min(this.round - 1, 6);
-        const maxErr = Math.max(0.14, 0.58 - roundIdx * 0.07); // ~33° in R1 -> ~8° in R7+
+        const maxErr = Math.max(0.12, 0.42 - roundIdx * 0.045); // ~24° in R1 -> ~7° in R7+
         mem.aimBiasTimer -= dt;
         if (mem.aimBiasTimer <= 0) {
-          mem.aimBiasTimer = 0.85 + Math.random() * 0.85;
-          const raw = (Math.random() * 2 - 1);
-          mem.aimBias = raw * maxErr;
+          mem.aimBiasTimer = 0.9 + Math.random() * 0.9;
+          mem.aimBias = (Math.random() * 2 - 1) * maxErr;
         }
 
         // Human reaction-time freeze in the last ~0.16s (decreases in later rounds)
         const freezeWindow = Math.max(0.05, 0.22 - roundIdx * 0.025);
         if (this.timer > freezeWindow) {
-          const leadTime = 0.04 + roundIdx * 0.024;
-          const predX = target.x + tvel.vx * leadTime;
-          const predY = target.y + tvel.vy * leadTime;
-          const idealAim = Math.atan2(predY - bot.y, predX - bot.x);
-          const wobble = Math.sin(this.time * 2.6 + mem.seed) * (maxErr * 0.45);
+          const gdx = mem.guessX - bot.x;
+          const gdy = mem.guessY - bot.y;
+          const idealAim = (gdx * gdx + gdy * gdy > 64)
+            ? Math.atan2(gdy, gdx)
+            : Math.atan2(-bot.y, -bot.x);
+          const wobble = Math.sin(this.time * 2.4 + mem.seed) * (maxErr * 0.35);
           const desiredAim = normalizeAngle(idealAim + mem.aimBias + wobble);
 
-          // Finite human-like turn speed (so last-moment jukes work!)
-          const turnRate = 2.1 + roundIdx * 0.45;
+          const turnRate = 2.4 + roundIdx * 0.4;
           const diff = normalizeAngle(desiredAim - bot.aim);
           const maxStep = turnRate * dt;
-          const nextAim = normalizeAngle(bot.aim + clamp(diff, -maxStep, maxStep));
-          bot.input.aim = nextAim;
+          bot.input.aim = normalizeAngle(bot.aim + clamp(diff, -maxStep, maxStep));
           bot.input.hasAim = true;
         } else {
           bot.input.aim = bot.aim;
@@ -1933,7 +1964,10 @@
         }
 
         // 9) Fighters sorted by Y (back-to-front depth order)
-        const sortedFighters = [...state.fighters].sort((a, b) => a.y - b.y);
+        // During AIM countdown, OTHER fighters and eliminated ghosts are completely invisible;
+        // all fighters become visible at FIRE / GAMEOVER (and menu preview IDLE).
+        const visibleFighters = getVisibleFighters(state.fighters, state.phase, localSlot);
+        const sortedFighters = [...visibleFighters].sort((a, b) => a.y - b.y);
         // Draw ghosts first so live fighters walk cleanly over them
         for (const f of sortedFighters) {
           if (!f.alive) this._drawFighter(ctx, f, f.slot === localSlot, state.time);
@@ -3392,6 +3426,8 @@
 
       onStateSnapshot(snap) {
         if (appMode !== 'ONLINE_GUEST') return;
+        const prevPhase = guestRenderState.phase;
+        const revealedNow = (snap.phase === 'FIRE' || snap.phase === 'GAMEOVER') && prevPhase === 'AIM';
         guestRenderState.round = snap.round;
         guestRenderState.phase = snap.phase;
         guestRenderState.timer = snap.timer;
@@ -3417,7 +3453,7 @@
             gf.tx = sf.x;
             gf.ty = sf.y;
             gf.taim = sf.aim;
-            if (!gf.initialized) {
+            if (!gf.initialized || revealedNow) {
               gf.x = sf.x;
               gf.y = sf.y;
               gf.aim = sf.aim;
@@ -3831,6 +3867,7 @@
     // Expose internals for automated verification if needed (harmless in production)
     window.__LaserCageDebug = {
       GameEngine,
+      ArenaRenderer,
       NetManager,
       FLOOR_SCALES,
       R_CAGE,
@@ -3840,7 +3877,9 @@
       isInsideOctagon,
       clampToOctagon,
       raycastOctagon,
-      segmentHitsCircle
+      segmentHitsCircle,
+      isFighterVisible,
+      getVisibleFighters
     };
 
     renderer.resize();
