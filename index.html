@@ -190,6 +190,26 @@
       background: rgba(255, 255, 255, 0.16);
     }
 
+    .btn-fullscreen {
+      background: linear-gradient(135deg, #1f8a6e, #156250);
+      border: 1px solid rgba(110, 244, 204, 0.38);
+      box-shadow: 0 6px 18px rgba(24, 130, 102, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-fullscreen:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    .btn-ready-done {
+      background: linear-gradient(135deg, #2b8f5e, #1e6b46);
+      border: 1px solid rgba(110, 244, 170, 0.42);
+      opacity: 0.92 !important;
+    }
+
     .how-to {
       margin-top: 16px;
       padding: 12px 14px;
@@ -430,6 +450,163 @@
       display: flex;
       gap: 6px;
       pointer-events: auto;
+      z-index: 15;
+    }
+
+    .hud-top-right .icon-btn {
+      min-height: 36px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    /* Always-visible dual circular touch pads (touch devices during match) */
+    #touchControls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .touch-pad {
+      position: absolute;
+      bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+      width: clamp(114px, 30vmin, 146px);
+      height: clamp(114px, 30vmin, 146px);
+      border-radius: 50%;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.08) 0%, rgba(12, 20, 17, 0.34) 100%);
+      border: 2.5px solid rgba(255, 255, 255, 0.38);
+      box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease, opacity 0.18s ease;
+    }
+
+    .touch-pad::before {
+      content: '';
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+    }
+
+    .touch-pad-move {
+      left: max(18px, calc(env(safe-area-inset-left) + 14px));
+    }
+
+    .touch-pad-aim {
+      right: max(18px, calc(env(safe-area-inset-right) + 14px));
+      border-color: rgba(88, 224, 255, 0.46);
+      background: radial-gradient(circle at center, rgba(53, 216, 255, 0.09) 0%, rgba(12, 20, 22, 0.34) 100%);
+    }
+
+    .touch-pad.active {
+      border-color: rgba(255, 255, 255, 0.82);
+      box-shadow: inset 0 0 22px rgba(255, 255, 255, 0.16), 0 0 18px rgba(255, 255, 255, 0.24);
+    }
+
+    .touch-pad-aim.active {
+      border-color: rgba(110, 234, 255, 0.9);
+      box-shadow: inset 0 0 22px rgba(53, 216, 255, 0.22), 0 0 18px rgba(53, 216, 255, 0.34);
+    }
+
+    .touch-pad.dimmed {
+      opacity: 0.42;
+    }
+
+    .touch-pad-label {
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(14, 22, 19, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: rgba(255, 255, 255, 0.94);
+      white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .touch-pad-aim .touch-pad-label {
+      border-color: rgba(88, 224, 255, 0.4);
+      color: #a8f2ff;
+    }
+
+    .touch-pad-knob {
+      width: 44%;
+      height: 44%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.74), rgba(220, 232, 228, 0.34));
+      border: 2px solid rgba(255, 255, 255, 0.62);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+      will-change: transform;
+    }
+
+    .touch-pad-aim .touch-pad-knob {
+      background: radial-gradient(circle at 35% 30%, rgba(168, 244, 255, 0.78), rgba(53, 216, 255, 0.34));
+      border-color: rgba(140, 238, 255, 0.78);
+    }
+
+    .touch-pad-aim-arrow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .touch-pad-aim-arrow.visible {
+      opacity: 0.92;
+    }
+
+    .touch-pad-aim-arrow::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 4px;
+      width: 0;
+      height: 0;
+      transform: translateY(-50%);
+      border-top: 7px solid transparent;
+      border-bottom: 7px solid transparent;
+      border-left: 11px solid rgba(130, 238, 255, 0.94);
+      filter: drop-shadow(0 0 4px rgba(53, 216, 255, 0.7));
+    }
+
+    /* Non-blocking toast banner for fullscreen/orientation fallbacks */
+    .toast-banner {
+      position: fixed;
+      bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(92vw, 440px);
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(14, 22, 19, 0.92);
+      border: 1px solid rgba(255, 211, 122, 0.45);
+      color: #ffe3a3;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.45;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      z-index: 45;
+      pointer-events: none;
+    }
+
+    .rematch-status {
+      margin: 12px 0 4px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(53, 216, 255, 0.1);
+      border: 1px solid rgba(53, 216, 255, 0.28);
+      font-size: 14px;
+      font-weight: 700;
+      color: #aef2ff;
     }
 
     .hud-bottom-pill {
@@ -513,13 +690,22 @@
         padding: 7px 10px;
         font-size: 13px;
       }
+      .touch-pad {
+        width: clamp(104px, 31vh, 132px);
+        height: clamp(104px, 31vh, 132px);
+        bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
+      }
+      .touch-pad-label {
+        top: -21px;
+        font-size: 12px;
+      }
     }
   </style>
-  <!-- PeerJS for online WebRTC mode; async with fallback so single-player works offline -->
+  <!-- MQTT.js for online WSS public-broker relay; async with fallback so single-player works offline -->
   <script>
-    window.__peerLoadError = false;
+    window.__mqttLoadError = false;
   </script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async onerror="window.__peerLoadError=true"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js" async onerror="window.__mqttLoadError=true"></script>
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
@@ -534,7 +720,7 @@
   <div id="menuOverlay" class="overlay">
     <div class="card">
       <h1 class="title">雷射八角籠</h1>
-      <p class="subtitle">躲開雷射，活到最後 · v3</p>
+      <p class="subtitle">躲開雷射，活到最後 · v4</p>
 
       <div class="field-row">
         <label for="playerNameInput">暱稱</label>
@@ -544,12 +730,15 @@
       <div class="btn-stack">
         <button id="btnSingle" class="btn-primary" type="button">單機模式（你 + 3 人機）</button>
         <button id="btnOnline" class="btn-secondary" type="button">連線模式</button>
+        <button id="btnMenuFsMain" class="btn-fullscreen" type="button">⛶ 進入全螢幕</button>
       </div>
+
+      <div id="menuFsNotice" class="status-msg hidden"></div>
 
       <div class="how-to">
         移動＋瞄準，倒數時看不見其他玩家，開火時才現身。被雷射打中就淘汰，活到最後贏。
         <div class="fire-note">倒數結束時所有人同時開火！</div>
-        <div class="controls-hint">電腦：WASD / 方向鍵移動，滑鼠瞄準｜手機：左半搖桿移動，右半拖曳瞄準</div>
+        <div class="controls-hint">電腦：WASD / 方向鍵移動，滑鼠瞄準｜手機：左下「移動」圓盤、右下「瞄準」圓盤</div>
       </div>
     </div>
   </div>
@@ -613,8 +802,20 @@
 
     <div class="hud-top-right">
       <button id="btnHudMute" class="icon-btn" type="button">音效</button>
-      <button id="btnHudFs" class="icon-btn" type="button">全螢幕</button>
+      <button id="btnHudFs" class="icon-btn" type="button">⛶ 全螢幕</button>
       <button id="btnHudExit" class="icon-btn" type="button">選單</button>
+    </div>
+
+    <div id="touchControls" class="hidden" aria-hidden="true">
+      <div id="touchPadMove" class="touch-pad touch-pad-move">
+        <span class="touch-pad-label">移動</span>
+        <div id="touchKnobMove" class="touch-pad-knob"></div>
+      </div>
+      <div id="touchPadAim" class="touch-pad touch-pad-aim">
+        <span class="touch-pad-label">瞄準</span>
+        <div id="touchAimArrow" class="touch-pad-aim-arrow"></div>
+        <div id="touchKnobAim" class="touch-pad-knob"></div>
+      </div>
     </div>
 
     <div id="hudSpectatePill" class="hud-bottom-pill hidden">
@@ -632,7 +833,7 @@
         <button id="btnRematch" class="btn-primary" type="button">再來一局</button>
         <button id="btnGameoverMenu" class="btn-ghost" type="button">返回選單</button>
       </div>
-      <div id="gameoverWaitMsg" class="status-msg hidden">等待房主開始下一局…</div>
+      <div id="gameoverWaitMsg" class="rematch-status hidden">已準備 0/2</div>
     </div>
   </div>
 
@@ -646,6 +847,8 @@
       </div>
     </div>
   </div>
+
+  <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
 
   <script>
   (() => {
@@ -663,9 +866,22 @@
     const PERSP_Y = 0.90;                      // Slight angled top-down foreshortening
 
     const MAX_FIGHTERS = 4;                    // Total fighters per match (4 slots)
+    const FINAL_DUEL_CAGE_SCALE = 0.65;        // Cage shrinks to 65% when a round starts with 2 alive
     const FIRE_PAUSE_DURATION = 1.2;           // Seconds pause after FIRE before next round
     const BEAM_VISUAL_DURATION = 0.72;         // Seconds fired laser stays brightly visible
-    const ROOM_PREFIX = 'lasercage-';
+    const MQTT_TOPIC_PREFIX = 'lasercage';
+    const MQTT_BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt',
+      'wss://test.mosquitto.org:8081/mqtt'
+    ];
+    const JOIN_TIMEOUT_MS = 10000;
+    const HOST_CONNECT_TIMEOUT_MS = 10000;
+    const BROKER_TRY_TIMEOUT_MS = 3200;
+    const GUEST_PROBE_STAGGER_MS = 2200;
+    const GUEST_JOIN_RETRY_MS = 1200;
+    const HEARTBEAT_INTERVAL_MS = 1500;
+    const HEARTBEAT_TIMEOUT_MS = 6500;
     const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     // Distinct visual identity for the 4 fighter slots
@@ -1093,6 +1309,7 @@
         this.phase = 'IDLE'; // 'IDLE' | 'AIM' | 'FIRE' | 'GAMEOVER'
         this.timer = 0;
         this.roundDuration = 5.0;
+        this.cageScale = 1.0;
         this.beams = [];
         this.winnerSlot = null; // null = ongoing, -1 = draw, 0..3 = winner slot
         this.time = 0;
@@ -1103,9 +1320,18 @@
         this.lastSeenFighters = []; // Revealed fighter positions (spawn or previous FIRE) for blind bots
       }
 
+      getCageRadius() {
+        return R_CAGE * this.cageScale;
+      }
+
+      getCageApothem() {
+        return APOTHEM_CAGE * this.cageScale;
+      }
+
       startMatch(roster) {
         this.round = 1;
         this.time = 0;
+        this.cageScale = 1.0;
         this.beams = [];
         this.winnerSlot = null;
         this.eventSeq = 0;
@@ -1188,6 +1414,22 @@
         this.lastBeepSec = 4;
         this.beams = [];
 
+        // Final duel: when a round starts with exactly 2 fighters alive, shrink cage walls to 65%
+        const aliveCount = this.fighters.filter(f => f.alive).length;
+        if (aliveCount === 2) {
+          this.cageScale = FINAL_DUEL_CAGE_SCALE;
+        }
+
+        // Push/clamp any fighters outside the (possibly smaller) cage walls back inside (never eliminate)
+        const maxAp = this.getCageApothem() - FIGHTER_R;
+        for (const f of this.fighters) {
+          clampToOctagon(f, maxAp);
+        }
+        this._separateAliveFighters(maxAp);
+        for (const s of this.lastSeenFighters) {
+          clampToOctagon(s, maxAp);
+        }
+
         for (const f of this.fighters) {
           if (f.bot) {
             f.bot.dashTriggered = false;
@@ -1196,6 +1438,32 @@
             f.bot.aimBiasTimer = 0;
             f.bot.targetSwitchTimer = 0;
             f.bot.guessInitialized = false;
+          }
+        }
+      }
+
+      _separateAliveFighters(maxAp) {
+        const minSep = FIGHTER_R * 2.02;
+        for (let i = 0; i < this.fighters.length; i++) {
+          const a = this.fighters[i];
+          if (!a.alive) continue;
+          for (let j = i + 1; j < this.fighters.length; j++) {
+            const b = this.fighters[j];
+            if (!b.alive) continue;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const d = Math.hypot(dx, dy);
+            if (d < minSep) {
+              const nx = d > 1e-4 ? dx / d : Math.cos(i * 2.1);
+              const ny = d > 1e-4 ? dy / d : Math.sin(i * 2.1);
+              const push = (minSep - d) * 0.5;
+              a.x -= nx * push;
+              a.y -= ny * push;
+              b.x += nx * push;
+              b.y += ny * push;
+              clampToOctagon(a, maxAp);
+              clampToOctagon(b, maxAp);
+            }
           }
         }
       }
@@ -1249,7 +1517,7 @@
           }
 
           // Integrate fighter movement & aim
-          const maxAp = APOTHEM_CAGE - FIGHTER_R;
+          const maxAp = this.getCageApothem() - FIGHTER_R;
           for (const f of this.fighters) {
             if (!f.alive) {
               f.vx = 0;
@@ -1280,29 +1548,7 @@
           }
 
           // Gentle fighter-to-fighter separation so bodies never overlap
-          const minSep = FIGHTER_R * 2.02;
-          for (let i = 0; i < this.fighters.length; i++) {
-            const a = this.fighters[i];
-            if (!a.alive) continue;
-            for (let j = i + 1; j < this.fighters.length; j++) {
-              const b = this.fighters[j];
-              if (!b.alive) continue;
-              const dx = b.x - a.x;
-              const dy = b.y - a.y;
-              const d = Math.hypot(dx, dy);
-              if (d < minSep) {
-                const nx = d > 1e-4 ? dx / d : Math.cos(i * 2.1);
-                const ny = d > 1e-4 ? dy / d : Math.sin(i * 2.1);
-                const push = (minSep - d) * 0.5;
-                a.x -= nx * push;
-                a.y -= ny * push;
-                b.x += nx * push;
-                b.y += ny * push;
-                clampToOctagon(a, maxAp);
-                clampToOctagon(b, maxAp);
-              }
-            }
-          }
+          this._separateAliveFighters(maxAp);
 
           // Fire moment when countdown hits 0
           if (this.timer <= 0) {
@@ -1339,10 +1585,11 @@
         const eliminatedSet = new Map(); // slot -> 'beam'
 
         // 1) All alive fighters fire simultaneously to the cage wall
+        const cageAp = this.getCageApothem();
         for (const shooter of aliveAtFire) {
           const dx = Math.cos(shooter.aim);
           const dy = Math.sin(shooter.aim);
-          const hitWall = raycastOctagon(shooter.x, shooter.y, dx, dy, APOTHEM_CAGE);
+          const hitWall = raycastOctagon(shooter.x, shooter.y, dx, dy, cageAp);
 
           const startDist = Math.min(MUZZLE_DIST, hitWall.dist * 0.4);
           this.beams.push({
@@ -1400,7 +1647,7 @@
         const chosen = seenOthers[Math.floor(Math.random() * seenOthers.length)];
         mem.targetSlot = chosen.slot;
 
-        const guessAp = Math.max(FIGHTER_R, APOTHEM_CAGE - FIGHTER_R * 1.1);
+        const guessAp = Math.max(FIGHTER_R, this.getCageApothem() - FIGHTER_R * 1.1);
 
         // Start from target's last-seen position (spawn or previous FIRE), inside cage bounds
         const base = { x: chosen.x, y: chosen.y };
@@ -1433,12 +1680,14 @@
           return;
         }
 
-        const marginAp = Math.max(FIGHTER_R * 1.15, APOTHEM_CAGE - FIGHTER_R * 1.45);
+        const cageR = this.getCageRadius();
+        const cageAp = this.getCageApothem();
+        const marginAp = Math.max(FIGHTER_R * 1.15, cageAp - FIGHTER_R * 1.45);
 
         // Pick or refresh wander waypoint inside the cage (no live opponent knowledge)
         mem.wpTimer -= dt;
         const distToWp = Math.hypot(mem.wpX - bot.x, mem.wpY - bot.y);
-        if (mem.wpTimer <= 0 || distToWp < 26 || !isInsideOctagon(mem.wpX, mem.wpY, R_CAGE * 0.88)) {
+        if (mem.wpTimer <= 0 || distToWp < 26 || !isInsideOctagon(mem.wpX, mem.wpY, cageR * 0.88)) {
           mem.wpTimer = 0.85 + Math.random() * 0.95;
           if (Math.random() < 0.35) mem.strafeSign *= -1;
           let bestX = 0, bestY = 0, bestScore = -Infinity;
@@ -1447,7 +1696,7 @@
             const r = Math.sqrt(Math.random()) * Math.max(24, marginAp * 0.92);
             const cx = Math.cos(a) * r;
             const cy = Math.sin(a) * r;
-            if (!isInsideOctagon(cx, cy, R_CAGE * 0.88)) continue;
+            if (!isInsideOctagon(cx, cy, cageR * 0.88)) continue;
             const moveDist = Math.hypot(cx - bot.x, cy - bot.y);
             let minSeenD = Infinity;
             for (const s of seenOthers) {
@@ -1515,7 +1764,7 @@
           const proj = bot.x * n.x + bot.y * n.y;
           const softLimit = marginAp * 0.88;
           if (proj > softLimit) {
-            const urgency = clamp((proj - softLimit) / Math.max(24, APOTHEM_CAGE - softLimit), 0, 2.0);
+            const urgency = clamp((proj - softLimit) / Math.max(24, cageAp - softLimit), 0, 2.0);
             steerX -= n.x * urgency * 1.4;
             steerY -= n.y * urgency * 1.4;
           }
@@ -1577,6 +1826,7 @@
           phase: this.phase,
           timer: Number(this.timer.toFixed(3)),
           roundDuration: this.roundDuration,
+          cageScale: Number(this.cageScale.toFixed(3)),
           winnerSlot: this.winnerSlot,
           fighters: this.fighters.map(f => ({
             slot: f.slot,
@@ -1803,9 +2053,9 @@
         };
       }
 
-      _octRimPt(i) {
+      _octRimPt(i, cageR = R_CAGE) {
         const v = OCT_VERTS[i % 8];
-        const rimR = R_CAGE * 1.155;
+        const rimR = cageR * 1.155;
         return {
           x: this.cx + v.x * rimR * this.scale,
           y: this.cy + (v.y * rimR * PERSP_Y - 36) * this.scale
@@ -1854,24 +2104,30 @@
         ctx.save();
         ctx.translate(shakeX, shakeY);
 
+        const cageScale = (typeof state.cageScale === 'number' && isFinite(state.cageScale))
+          ? state.cageScale
+          : 1.0;
+        const cageR = R_CAGE * cageScale;
+        const cageAp = APOTHEM_CAGE * cageScale;
+
         // 2) Outer concrete pad / dark rim shadow outside the cage fence
-        this._drawOuterBaseBorder(ctx);
+        this._drawOuterBaseBorder(ctx, cageR, cageScale);
 
         // 3) Back fence walls (upper 5 walls behind floor/fighters)
         // Indices: 3->4 (left), 4->5 (upper-left), 5->6 (top), 6->7 (upper-right), 7->0 (right)
         const backEdges = [5, 4, 6, 3, 7];
         for (const edge of backEdges) {
-          this._drawFencePanel(ctx, edge, false);
+          this._drawFencePanel(ctx, edge, false, cageR);
         }
 
-        // 4) Full octagon cage floor platform (purple-grey panels + lighter grey center, never shrinks)
-        this._drawCageFloor(ctx);
+        // 4) Octagon cage floor platform (full size for 3-4 alive; 65% cage walls for 2-alive final duel)
+        this._drawCageFloor(ctx, cageR);
 
         // 5) Own dashed aim line (ONLY local player's aim is visible!)
         if (state.phase === 'AIM' && localSlot >= 0 && localSlot < state.fighters.length) {
           const me = state.fighters[localSlot];
           if (me && me.alive) {
-            this._drawOwnAimLine(ctx, me);
+            this._drawOwnAimLine(ctx, me, cageAp);
           }
         }
 
@@ -1899,11 +2155,11 @@
         // 12) Front fence walls (lower 3 walls in front with semi-transparent wire mesh)
         const frontEdges = [0, 2, 1];
         for (const edge of frontEdges) {
-          this._drawFencePanel(ctx, edge, true);
+          this._drawFencePanel(ctx, edge, true, cageR);
         }
 
         // Top rail ring & 8 corner vertical steel posts
-        this._drawFencePostsAndRails(ctx);
+        this._drawFencePostsAndRails(ctx, cageR);
 
         ctx.restore(); // End camera shake
 
@@ -1920,7 +2176,7 @@
         ctx.restore();
       }
 
-      _drawOuterBaseBorder(ctx) {
+      _drawOuterBaseBorder(ctx, cageR = R_CAGE, cageScale = 1.0) {
         // Subtle concrete/steel square/octagonal surround like ref1/ref2
         const padR = R_CAGE * 1.13;
         ctx.save();
@@ -1940,8 +2196,18 @@
           padR * 2 * this.scale * PERSP_Y
         );
 
+        // Subtle footprint of original full cage when walls have moved in for the final duel
+        if (cageScale < 0.99) {
+          this._traceOctagon(ctx, R_CAGE);
+          ctx.strokeStyle = 'rgba(130, 155, 140, 0.18)';
+          ctx.lineWidth = Math.max(1, 2 * this.scale);
+          ctx.setLineDash([6 * this.scale, 6 * this.scale]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
         // Weathered curb under cage fence
-        this._traceOctagon(ctx, R_CAGE * 1.03);
+        this._traceOctagon(ctx, cageR * 1.03);
         ctx.fillStyle = '#474c4a';
         ctx.fill();
         ctx.strokeStyle = '#252928';
@@ -1950,8 +2216,8 @@
         ctx.restore();
       }
 
-      _drawCageFloor(ctx) {
-        const r = R_CAGE;
+      _drawCageFloor(ctx, cageR = R_CAGE) {
+        const r = cageR;
 
         ctx.save();
 
@@ -2022,11 +2288,11 @@
         ctx.restore();
       }
 
-      _drawFencePanel(ctx, edgeIdx, isFront) {
-        const b0 = this._octBasePt(edgeIdx, R_CAGE);
-        const b1 = this._octBasePt(edgeIdx + 1, R_CAGE);
-        const t0 = this._octRimPt(edgeIdx);
-        const t1 = this._octRimPt(edgeIdx + 1);
+      _drawFencePanel(ctx, edgeIdx, isFront, cageR = R_CAGE) {
+        const b0 = this._octBasePt(edgeIdx, cageR);
+        const b1 = this._octBasePt(edgeIdx + 1, cageR);
+        const t0 = this._octRimPt(edgeIdx, cageR);
+        const t1 = this._octRimPt(edgeIdx + 1, cageR);
 
         ctx.save();
         ctx.beginPath();
@@ -2086,13 +2352,13 @@
         ctx.restore();
       }
 
-      _drawFencePostsAndRails(ctx) {
+      _drawFencePostsAndRails(ctx, cageR = R_CAGE) {
         ctx.save();
         // 8 dark vertical steel posts connecting base to top rim
         ctx.lineCap = 'round';
         for (let i = 0; i < 8; i++) {
-          const b = this._octBasePt(i, R_CAGE);
-          const t = this._octRimPt(i);
+          const b = this._octBasePt(i, cageR);
+          const t = this._octRimPt(i, cageR);
           ctx.strokeStyle = '#121615';
           ctx.lineWidth = Math.max(3, 6.2 * this.scale);
           ctx.beginPath();
@@ -2111,7 +2377,7 @@
         // Top octagon rail bar
         ctx.beginPath();
         for (let i = 0; i < 8; i++) {
-          const t = this._octRimPt(i);
+          const t = this._octRimPt(i, cageR);
           if (i === 0) ctx.moveTo(t.x, t.y);
           else ctx.lineTo(t.x, t.y);
         }
@@ -2125,10 +2391,10 @@
         ctx.restore();
       }
 
-      _drawOwnAimLine(ctx, fighter) {
+      _drawOwnAimLine(ctx, fighter, cageAp = APOTHEM_CAGE) {
         const dx = Math.cos(fighter.aim);
         const dy = Math.sin(fighter.aim);
-        const hit = raycastOctagon(fighter.x, fighter.y, dx, dy, APOTHEM_CAGE);
+        const hit = raycastOctagon(fighter.x, fighter.y, dx, dy, cageAp);
         const startDist = Math.min(MUZZLE_DIST, hit.dist * 0.4);
         const p0 = this.worldToScreen(fighter.x + dx * startDist, fighter.y + dy * startDist);
         const p1 = this.worldToScreen(hit.x, hit.y);
@@ -2516,45 +2782,8 @@
       }
 
       _drawTouchControls(ctx, ctrl) {
-        ctx.save();
-        // Left virtual move joystick
-        if (ctrl.moveTouchId !== null) {
-          const r = ctrl.joyRadius;
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(ctrl.joyOriginX, ctrl.joyOriginY, r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
-          ctx.beginPath();
-          ctx.arc(ctrl.joyKnobX, ctrl.joyKnobY, r * 0.42, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Right virtual aim drag indicator
-        if (ctrl.aimTouchId !== null) {
-          const r = 46;
-          ctx.strokeStyle = 'rgba(130, 232, 255, 0.35)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(ctrl.aimOriginX, ctrl.aimOriginY, r, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-          ctx.beginPath();
-          ctx.moveTo(ctrl.aimOriginX, ctrl.aimOriginY);
-          ctx.lineTo(ctrl.aimCurrX, ctrl.aimCurrY);
-          ctx.stroke();
-
-          ctx.fillStyle = 'rgba(130, 232, 255, 0.72)';
-          ctx.beginPath();
-          ctx.arc(ctrl.aimCurrX, ctrl.aimCurrY, 14, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
+        // Touch pads are rendered as always-visible circular HUD overlays (#touchControls)
+        // on touch devices so they stay crisp, semi-transparent, and thumb-sized.
       }
 
       _drawConfetti(ctx, confetti) {
@@ -2574,37 +2803,59 @@
     }
 
     // =========================================================================
-    // 7. INPUT CONTROLLER (Desktop WASD/Arrows + Mouse; Mobile Dual-Touch)
+    // 7. INPUT CONTROLLER (Desktop WASD/Arrows + Mouse; Mobile Dual Circular Pads)
     // =========================================================================
+    function detectTouchDevice() {
+      if (typeof window === 'undefined') return false;
+      const hasTouchPoints = (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+      const hasOntouchstart = ('ontouchstart' in window);
+      let coarsePointer = false;
+      try {
+        if (typeof window.matchMedia === 'function') {
+          coarsePointer = window.matchMedia('(pointer: coarse)').matches ||
+            window.matchMedia('(any-pointer: coarse)').matches;
+        }
+      } catch (_) {}
+      return Boolean(hasTouchPoints || hasOntouchstart || coarsePointer);
+    }
+
     class InputController {
-      constructor(canvas, renderer, sound) {
+      constructor(canvas, renderer, sound, padEls = null) {
         this.canvas = canvas;
         this.renderer = renderer;
         this.sound = sound;
+        this.padEls = padEls || null;
         this.keys = new Set();
 
         this.mouseScreenX = null;
         this.mouseScreenY = null;
-        this.usingTouch = false;
+        this.isTouchDevice = detectTouchDevice();
+        this.usingTouch = this.isTouchDevice;
 
-        // Touch joystick (left half)
+        // Bottom-left MOVE circular pad state
         this.moveTouchId = null;
         this.joyOriginX = 0;
         this.joyOriginY = 0;
         this.joyKnobX = 0;
         this.joyKnobY = 0;
         this.joyRadius = 52;
+        this.moveKnobDx = 0;
+        this.moveKnobDy = 0;
         this.touchMoveX = 0;
         this.touchMoveY = 0;
 
-        // Touch aim drag (right half)
+        // Bottom-right AIM circular pad state
         this.aimTouchId = null;
         this.aimOriginX = 0;
         this.aimOriginY = 0;
         this.aimCurrX = 0;
         this.aimCurrY = 0;
+        this.aimRadius = 52;
+        this.aimKnobDx = 0;
+        this.aimKnobDy = 0;
         this.touchAimAngle = null;
 
+        this._lastPadOpts = { inMatch: false, isGameover: false, canControl: false, currentAim: null };
         this._bind();
       }
 
@@ -2612,9 +2863,137 @@
         this.keys.clear();
         this.moveTouchId = null;
         this.aimTouchId = null;
+        this.moveKnobDx = 0;
+        this.moveKnobDy = 0;
+        this.aimKnobDx = 0;
+        this.aimKnobDy = 0;
         this.touchMoveX = 0;
         this.touchMoveY = 0;
         this.touchAimAngle = null;
+        this._applyPadTransforms();
+      }
+
+      getPadLayout() {
+        const rect = this.canvas && typeof this.canvas.getBoundingClientRect === 'function'
+          ? this.canvas.getBoundingClientRect()
+          : { left: 0, top: 0, width: (this.renderer && this.renderer.viewW) || 800, height: (this.renderer && this.renderer.viewH) || 600 };
+
+        if (this.padEls && this.padEls.movePad && this.padEls.aimPad) {
+          const mr = this.padEls.movePad.getBoundingClientRect();
+          const ar = this.padEls.aimPad.getBoundingClientRect();
+          if (mr.width > 10 && ar.width > 10) {
+            return {
+              movePad: {
+                x: mr.left - rect.left + mr.width * 0.5,
+                y: mr.top - rect.top + mr.height * 0.5,
+                r: mr.width * 0.5
+              },
+              aimPad: {
+                x: ar.left - rect.left + ar.width * 0.5,
+                y: ar.top - rect.top + ar.height * 0.5,
+                r: ar.width * 0.5
+              }
+            };
+          }
+        }
+
+        const w = rect.width || 800;
+        const h = rect.height || 600;
+        const padR = clamp(Math.round(Math.min(w, h) * 0.15), 57, 73);
+        const margin = 18 + padR;
+        return {
+          movePad: { x: margin, y: h - margin, r: padR },
+          aimPad: { x: w - margin, y: h - margin, r: padR }
+        };
+      }
+
+      _updateMoveFromPoint(tx, ty) {
+        const dx = tx - this.joyOriginX;
+        const dy = ty - this.joyOriginY;
+        const dist = Math.hypot(dx, dy);
+        const maxR = this.joyRadius;
+        const clamped = Math.min(dist, maxR);
+        if (dist > 4) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          this.joyKnobX = this.joyOriginX + ux * clamped;
+          this.joyKnobY = this.joyOriginY + uy * clamped;
+          this.moveKnobDx = ux * clamped * 0.72;
+          this.moveKnobDy = uy * clamped * 0.72;
+          const power = clamped / maxR;
+          this.touchMoveX = ux * power;
+          this.touchMoveY = uy * power;
+        } else {
+          this.joyKnobX = this.joyOriginX;
+          this.joyKnobY = this.joyOriginY;
+          this.moveKnobDx = 0;
+          this.moveKnobDy = 0;
+          this.touchMoveX = 0;
+          this.touchMoveY = 0;
+        }
+      }
+
+      _updateAimFromPoint(tx, ty) {
+        this.aimCurrX = tx;
+        this.aimCurrY = ty;
+        const dx = tx - this.aimOriginX;
+        const dy = ty - this.aimOriginY;
+        const dist = Math.hypot(dx, dy);
+        const maxR = this.aimRadius;
+        const clamped = Math.min(dist, maxR);
+        if (dist > 4) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          this.aimKnobDx = ux * clamped * 0.72;
+          this.aimKnobDy = uy * clamped * 0.72;
+        } else {
+          this.aimKnobDx = 0;
+          this.aimKnobDy = 0;
+        }
+        if (dist > 6) {
+          // Convert screen drag direction to world aim angle (undoing PERSP_Y)
+          this.touchAimAngle = Math.atan2(dy / PERSP_Y, dx);
+        }
+      }
+
+      _applyPadTransforms() {
+        if (!this.padEls) return;
+        const { movePad, moveKnob, aimPad, aimKnob, aimArrow } = this.padEls;
+        if (movePad) {
+          movePad.classList.toggle('active', this.moveTouchId !== null);
+        }
+        if (moveKnob) {
+          moveKnob.style.transform = `translate3d(${this.moveKnobDx.toFixed(1)}px, ${this.moveKnobDy.toFixed(1)}px, 0)`;
+        }
+        if (aimPad) {
+          aimPad.classList.toggle('active', this.aimTouchId !== null);
+        }
+        if (aimKnob) {
+          aimKnob.style.transform = `translate3d(${this.aimKnobDx.toFixed(1)}px, ${this.aimKnobDy.toFixed(1)}px, 0)`;
+        }
+        if (aimArrow) {
+          const angle = this.touchAimAngle !== null ? this.touchAimAngle : this._lastPadOpts.currentAim;
+          if (typeof angle === 'number' && isFinite(angle)) {
+            const screenAim = Math.atan2(Math.sin(angle) * PERSP_Y, Math.cos(angle));
+            aimArrow.classList.add('visible');
+            aimArrow.style.transform = `rotate(${screenAim.toFixed(4)}rad)`;
+          } else {
+            aimArrow.classList.remove('visible');
+          }
+        }
+      }
+
+      syncPadVisuals(opts) {
+        if (opts) this._lastPadOpts = opts;
+        if (!this.padEls || !this.padEls.root) return;
+        const showPads = this.isTouchDevice && !!this._lastPadOpts.inMatch && !this._lastPadOpts.isGameover;
+        this.padEls.root.classList.toggle('hidden', !showPads);
+        if (showPads) {
+          const dimmed = !this._lastPadOpts.canControl;
+          if (this.padEls.movePad) this.padEls.movePad.classList.toggle('dimmed', dimmed);
+          if (this.padEls.aimPad) this.padEls.aimPad.classList.toggle('dimmed', dimmed);
+          this._applyPadTransforms();
+        }
       }
 
       _bind() {
@@ -2637,8 +3016,13 @@
           this.keys.clear();
           this.moveTouchId = null;
           this.aimTouchId = null;
+          this.moveKnobDx = 0;
+          this.moveKnobDy = 0;
+          this.aimKnobDx = 0;
+          this.aimKnobDy = 0;
           this.touchMoveX = 0;
           this.touchMoveY = 0;
+          this._applyPadTransforms();
         });
 
         this.canvas.addEventListener('mousemove', (e) => {
@@ -2655,28 +3039,54 @@
 
         this.canvas.addEventListener('touchstart', (e) => {
           this.sound.unlock();
+          this.isTouchDevice = true;
           this.usingTouch = true;
           const rect = this.canvas.getBoundingClientRect();
           const midX = rect.width * 0.5;
+          const layout = this.getPadLayout();
           for (const t of e.changedTouches) {
             const tx = t.clientX - rect.left;
             const ty = t.clientY - rect.top;
-            if (tx < midX && this.moveTouchId === null) {
+            const dMove = Math.hypot(tx - layout.movePad.x, ty - layout.movePad.y);
+            const dAim = Math.hypot(tx - layout.aimPad.x, ty - layout.aimPad.y);
+            const hitMovePad = dMove <= layout.movePad.r * 1.45;
+            const hitAimPad = dAim <= layout.aimPad.r * 1.45;
+
+            if ((hitMovePad || (tx < midX && !hitAimPad)) && this.moveTouchId === null) {
               this.moveTouchId = t.identifier;
-              this.joyOriginX = tx;
-              this.joyOriginY = ty;
-              this.joyKnobX = tx;
-              this.joyKnobY = ty;
-              this.touchMoveX = 0;
-              this.touchMoveY = 0;
-            } else if (tx >= midX && this.aimTouchId === null) {
+              this.joyRadius = Math.max(44, layout.movePad.r * 0.8);
+              if (hitMovePad) {
+                this.joyOriginX = layout.movePad.x;
+                this.joyOriginY = layout.movePad.y;
+                this._updateMoveFromPoint(tx, ty);
+              } else {
+                this.joyOriginX = tx;
+                this.joyOriginY = ty;
+                this.joyKnobX = tx;
+                this.joyKnobY = ty;
+                this.moveKnobDx = 0;
+                this.moveKnobDy = 0;
+                this.touchMoveX = 0;
+                this.touchMoveY = 0;
+              }
+            } else if ((hitAimPad || tx >= midX) && this.aimTouchId === null) {
               this.aimTouchId = t.identifier;
-              this.aimOriginX = tx;
-              this.aimOriginY = ty;
-              this.aimCurrX = tx;
-              this.aimCurrY = ty;
+              this.aimRadius = Math.max(44, layout.aimPad.r * 0.8);
+              if (hitAimPad) {
+                this.aimOriginX = layout.aimPad.x;
+                this.aimOriginY = layout.aimPad.y;
+                this._updateAimFromPoint(tx, ty);
+              } else {
+                this.aimOriginX = tx;
+                this.aimOriginY = ty;
+                this.aimCurrX = tx;
+                this.aimCurrY = ty;
+                this.aimKnobDx = 0;
+                this.aimKnobDy = 0;
+              }
             }
           }
+          this.syncPadVisuals();
           e.preventDefault();
         }, { passive: false });
 
@@ -2686,35 +3096,12 @@
             const tx = t.clientX - rect.left;
             const ty = t.clientY - rect.top;
             if (t.identifier === this.moveTouchId) {
-              const dx = tx - this.joyOriginX;
-              const dy = ty - this.joyOriginY;
-              const dist = Math.hypot(dx, dy);
-              const clamped = Math.min(dist, this.joyRadius);
-              if (dist > 4) {
-                const ux = dx / dist;
-                const uy = dy / dist;
-                this.joyKnobX = this.joyOriginX + ux * clamped;
-                this.joyKnobY = this.joyOriginY + uy * clamped;
-                const power = clamped / this.joyRadius;
-                this.touchMoveX = ux * power;
-                this.touchMoveY = uy * power;
-              } else {
-                this.joyKnobX = this.joyOriginX;
-                this.joyKnobY = this.joyOriginY;
-                this.touchMoveX = 0;
-                this.touchMoveY = 0;
-              }
+              this._updateMoveFromPoint(tx, ty);
             } else if (t.identifier === this.aimTouchId) {
-              this.aimCurrX = tx;
-              this.aimCurrY = ty;
-              const dx = tx - this.aimOriginX;
-              const dy = ty - this.aimOriginY;
-              if (Math.hypot(dx, dy) > 6) {
-                // Convert screen drag direction to world aim angle (undoing PERSP_Y)
-                this.touchAimAngle = Math.atan2(dy / PERSP_Y, dx);
-              }
+              this._updateAimFromPoint(tx, ty);
             }
           }
+          this._applyPadTransforms();
           e.preventDefault();
         }, { passive: false });
 
@@ -2722,12 +3109,17 @@
           for (const t of e.changedTouches) {
             if (t.identifier === this.moveTouchId) {
               this.moveTouchId = null;
+              this.moveKnobDx = 0;
+              this.moveKnobDy = 0;
               this.touchMoveX = 0;
               this.touchMoveY = 0;
             } else if (t.identifier === this.aimTouchId) {
               this.aimTouchId = null;
+              this.aimKnobDx = 0;
+              this.aimKnobDy = 0;
             }
           }
+          this._applyPadTransforms();
         };
         this.canvas.addEventListener('touchend', endTouch, { passive: true });
         this.canvas.addEventListener('touchcancel', endTouch, { passive: true });
@@ -2768,7 +3160,7 @@
     }
 
     // =========================================================================
-    // 8. ONLINE NETWORKING (PeerJS WebRTC — Authoritative Host ~20Hz)
+    // 8. ONLINE NETWORKING (MQTT-over-WSS Public-Broker Relay — Host ~18Hz)
     // =========================================================================
     function generateRoomCode() {
       let code = '';
@@ -2778,229 +3170,659 @@
       return code;
     }
 
+    function generateClientId(prefix) {
+      return `${prefix}-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+    }
+
+    function decodeMqttPayload(payload) {
+      if (typeof payload === 'string') return payload;
+      if (typeof Buffer !== 'undefined' && Buffer.isBuffer(payload)) {
+        return payload.toString('utf8');
+      }
+      if (typeof TextDecoder !== 'undefined' && payload && ArrayBuffer.isView(payload)) {
+        return new TextDecoder().decode(payload);
+      }
+      return payload != null ? String(payload) : '';
+    }
+
     class NetManager {
-      constructor(callbacks) {
-        this.cb = callbacks; // { onLobbyUpdate, onStartGame, onStateSnapshot, onDisconnect, onError, onGuestInput }
-        this.role = null;    // 'host' | 'guest' | null
-        this.peer = null;
+      constructor(callbacks, opts = {}) {
+        this.cb = callbacks || {}; // { onLobbyUpdate, onStartGame, onStateSnapshot, onPlayerDropped, onDisconnect, onError, onGuestInput, onRematchUpdate, onAllRematchReady }
+        this.brokers = (Array.isArray(opts.brokers) && opts.brokers.length > 0) ? opts.brokers.slice() : MQTT_BROKERS.slice();
+        this.mqttLib = opts.mqttLib || null;
+        this.joinTimeoutMs = opts.joinTimeoutMs || JOIN_TIMEOUT_MS;
+        this.hostConnectTimeoutMs = opts.hostConnectTimeoutMs || HOST_CONNECT_TIMEOUT_MS;
+        this.brokerTryTimeoutMs = opts.brokerTryTimeoutMs || BROKER_TRY_TIMEOUT_MS;
+        this.guestProbeStaggerMs = opts.guestProbeStaggerMs || GUEST_PROBE_STAGGER_MS;
+        this.guestJoinRetryMs = opts.guestJoinRetryMs || GUEST_JOIN_RETRY_MS;
+        this.heartbeatIntervalMs = opts.heartbeatIntervalMs || HEARTBEAT_INTERVAL_MS;
+        this.heartbeatTimeoutMs = opts.heartbeatTimeoutMs || HEARTBEAT_TIMEOUT_MS;
+
+        this.role = null;          // 'host' | 'guest' | null
+        this.client = null;        // Active MQTT client
+        this.activeBroker = null;  // Connected WSS broker URL
         this.roomCode = '';
+        this.hostTopic = '';
+        this.guestTopic = '';
         this.mySlot = 0;
         this.myName = '玩家';
+        this.guestId = '';
         this.inMatch = false;
-        this.guestConns = new Map(); // slot -> { conn, name, peerId }
-        this.hostConn = null;
+        this.matchId = 0;
+        this.matchEnded = false;
+        this.rematchReady = new Set();  // Host: connected human slots that voted ready
+        this.myRematchReady = false;    // Guest: local ready vote for current match
+        this.welcomed = false;
+        this.guests = new Map();        // slot -> { guestId, name, lastSeen }
+        this.guestIdToSlot = new Map(); // guestId -> slot
+        this.lastHostMsgAt = 0;
+        this.lastHostPublishAt = 0;
+
         this.connectTimer = null;
+        this._hostBrokerTimer = null;
+        this.heartbeatTimer = null;
+        this.livenessTimer = null;
+        this._pendingClients = new Set();
+        this._probes = [];
+        this._nextProbeIdx = 0;
+        this._failedProbes = 0;
         this.destroyed = false;
       }
 
-      _checkPeerAvailable() {
-        if (window.__peerLoadError || typeof window.Peer === 'undefined') {
-          this.cb.onError('無法載入連線模組（PeerJS），請檢查網路連線，您仍可遊玩單機模式。');
+      _getMqttLib() {
+        if (this.mqttLib) return this.mqttLib;
+        if (typeof window !== 'undefined' && window.mqtt) return window.mqtt;
+        return null;
+      }
+
+      _checkMqttAvailable() {
+        const lib = this._getMqttLib();
+        if ((typeof window !== 'undefined' && window.__mqttLoadError) || !lib || typeof lib.connect !== 'function') {
+          if (this.cb.onError) {
+            this.cb.onError('無法載入連線模組（MQTT），請檢查網路連線，您仍可遊玩單機模式。');
+          }
           return false;
         }
         return true;
       }
 
+      _setTopics(code) {
+        const lower = code.toLowerCase();
+        this.hostTopic = `${MQTT_TOPIC_PREFIX}/${lower}/host`;
+        this.guestTopic = `${MQTT_TOPIC_PREFIX}/${lower}/guest`;
+      }
+
+      _publish(topic, obj) {
+        if (!this.client || this.destroyed) return;
+        try {
+          this.client.publish(topic, JSON.stringify(obj), { qos: 0, retain: false });
+          if (this.role === 'host') {
+            this.lastHostPublishAt = Date.now();
+          }
+        } catch (_) {}
+      }
+
       createRoom(playerName) {
         this.destroy();
-        if (!this._checkPeerAvailable()) return;
+        if (!this._checkMqttAvailable()) return;
 
         this.destroyed = false;
         this.role = 'host';
         this.mySlot = 0;
         this.myName = playerName || '玩家';
         this.roomCode = generateRoomCode();
+        this._setTopics(this.roomCode);
         this.inMatch = false;
-        this.guestConns.clear();
+        this.matchId = 0;
+        this.matchEnded = false;
+        this.rematchReady.clear();
+        this.myRematchReady = false;
+        this.welcomed = false;
+        this.activeBroker = null;
+        this.guests.clear();
+        this.guestIdToSlot.clear();
+        this.lastHostPublishAt = 0;
 
-        const peerId = ROOM_PREFIX + this.roomCode.toLowerCase();
-        try {
-          this.peer = new window.Peer(peerId);
-        } catch (err) {
-          this.cb.onError('建立連線失敗，請稍後再試。');
+        this.connectTimer = setTimeout(() => {
+          if (!this.client && !this.destroyed) {
+            this.destroy();
+            if (this.cb.onError) {
+              this.cb.onError('連線伺服器逾時，請檢查網路後重試。');
+            }
+          }
+        }, this.hostConnectTimeoutMs);
+
+        this._hostTryBroker(0);
+      }
+
+      _hostTryBroker(idx) {
+        if (this.destroyed || this.role !== 'host') return;
+        if (idx >= this.brokers.length) {
+          this.destroy();
+          if (this.cb.onError) {
+            this.cb.onError('無法連線至公開伺服器，請檢查網路連線後重試。');
+          }
           return;
         }
 
-        this.connectTimer = setTimeout(() => {
-          if (this.peer && !this.peer.open) {
-            this.destroy();
-            this.cb.onError('連線伺服器逾時，請檢查網路後重試。');
-          }
-        }, 10000);
+        const lib = this._getMqttLib();
+        const url = this.brokers[idx];
+        let client;
+        try {
+          client = lib.connect(url, {
+            clientId: generateClientId('lc-h'),
+            clean: true,
+            connectTimeout: this.brokerTryTimeoutMs,
+            reconnectPeriod: 0,
+            keepalive: 30
+          });
+        } catch (_) {
+          this._hostTryBroker(idx + 1);
+          return;
+        }
 
-        this.peer.on('open', () => {
-          clearTimeout(this.connectTimer);
-          this._notifyHostLobby();
-        });
+        this._pendingClients.add(client);
+        let settled = false;
 
-        this.peer.on('connection', (conn) => {
-          if (this.destroyed) {
-            conn.close();
+        clearTimeout(this._hostBrokerTimer);
+        this._hostBrokerTimer = setTimeout(() => {
+          failThisBroker();
+        }, this.brokerTryTimeoutMs);
+
+        const failThisBroker = () => {
+          if (settled || this.destroyed) return;
+          settled = true;
+          clearTimeout(this._hostBrokerTimer);
+          this._hostBrokerTimer = null;
+          this._pendingClients.delete(client);
+          try { client.end(true); } catch (_) {}
+          this._hostTryBroker(idx + 1);
+        };
+
+        client.on('connect', () => {
+          if (settled || this.destroyed) {
+            try { client.end(true); } catch (_) {}
             return;
           }
-          this._handleIncomingGuest(conn);
-        });
-
-        this.peer.on('error', (err) => {
-          clearTimeout(this.connectTimer);
-          if (this.destroyed) return;
-          const msg = (err && err.type === 'unavailable-id')
-            ? '房號衝突，請再按一次「建立房間」。'
-            : '無法連線至 PeerJS 伺服器，請檢查網路連線。';
-          this.destroy();
-          this.cb.onError(msg);
-        });
-
-        this.peer.on('disconnected', () => {
-          if (this.destroyed) return;
-          if (this.inMatch) {
-            this.destroy();
-            this.cb.onDisconnect('與連線伺服器斷線。');
-          }
-        });
-      }
-
-      _handleIncomingGuest(conn) {
-        let assignedSlot = null;
-
-        conn.on('data', (msg) => {
-          if (!msg || typeof msg !== 'object') return;
-          if (msg.type === 'join') {
-            if (this.inMatch) {
-              conn.send({ type: 'reject', reason: '此房間遊戲已開始。' });
-              setTimeout(() => conn.close(), 120);
+          client.subscribe(this.guestTopic, (err) => {
+            if (settled || this.destroyed) {
+              try { client.end(true); } catch (_) {}
               return;
             }
-            let freeSlot = null;
-            for (let s = 1; s < MAX_FIGHTERS; s++) {
-              if (!this.guestConns.has(s)) {
-                freeSlot = s;
-                break;
-              }
-            }
-            if (freeSlot === null) {
-              conn.send({ type: 'reject', reason: `此房間人數已滿（最多 ${MAX_FIGHTERS} 人）。` });
-              setTimeout(() => conn.close(), 120);
+            if (err) {
+              failThisBroker();
               return;
             }
-            assignedSlot = freeSlot;
-            const gName = String(msg.name || '').trim().slice(0, 12) || FIGHTER_STYLES[freeSlot].defaultLabel;
-            this.guestConns.set(freeSlot, { conn, name: gName, peerId: conn.peer });
-            conn.send({
-              type: 'welcome',
-              slot: freeSlot,
-              roomCode: this.roomCode,
-              players: this.getLobbyPlayers()
-            });
-            this._broadcastLobby();
+            settled = true;
+            clearTimeout(this._hostBrokerTimer);
+            this._hostBrokerTimer = null;
+            clearTimeout(this.connectTimer);
+            this.connectTimer = null;
+            this._pendingClients.delete(client);
+            this.client = client;
+            this.activeBroker = url;
+            this._startHostTimers();
             this._notifyHostLobby();
-          } else if (msg.type === 'input' && assignedSlot !== null) {
-            this.cb.onGuestInput(assignedSlot, msg.mx, msg.my, msg.aim);
-          }
+          });
         });
 
-        const handleDrop = () => {
-          if (this.destroyed) return;
-          if (assignedSlot !== null && this.guestConns.has(assignedSlot)) {
-            this.guestConns.delete(assignedSlot);
-            if (this.inMatch) {
-              if (this.guestConns.size === 0) {
-                this.destroy();
-                this.cb.onDisconnect('所有連線玩家均已離開房間。');
-              } else {
-                this.cb.onPlayerDropped(assignedSlot);
-              }
-            } else {
-              this._broadcastLobby();
-              this._notifyHostLobby();
+        client.on('message', (topic, payload) => {
+          if (this.destroyed || client !== this.client || topic !== this.guestTopic) return;
+          let msg;
+          try {
+            msg = JSON.parse(decodeMqttPayload(payload));
+          } catch (_) {
+            return;
+          }
+          this._handleHostMessage(msg);
+        });
+
+        const onLost = () => {
+          if (!settled) {
+            failThisBroker();
+          } else if (!this.destroyed && client === this.client) {
+            this.client = null; // Socket already lost; don't try to publish host_leave
+            this.destroy();
+            if (this.cb.onDisconnect) {
+              this.cb.onDisconnect('與連線伺服器斷線。');
             }
           }
         };
 
-        conn.on('close', handleDrop);
-        conn.on('error', handleDrop);
+        client.on('error', onLost);
+        client.on('close', onLost);
+      }
+
+      _startHostTimers() {
+        clearInterval(this.heartbeatTimer);
+        clearInterval(this.livenessTimer);
+
+        this.heartbeatTimer = setInterval(() => {
+          if (this.destroyed || this.role !== 'host' || !this.client) return;
+          const now = Date.now();
+          if (!this.inMatch || (now - this.lastHostPublishAt) >= Math.floor(this.heartbeatIntervalMs * 0.6)) {
+            this._publish(this.hostTopic, { type: 'heartbeat', t: now });
+          }
+        }, this.heartbeatIntervalMs);
+
+        const checkPeriod = Math.min(1000, Math.max(40, Math.floor(this.heartbeatTimeoutMs / 3)));
+        this.livenessTimer = setInterval(() => {
+          if (this.destroyed || this.role !== 'host') return;
+          const now = Date.now();
+          const expired = [];
+          for (const [slot, g] of this.guests.entries()) {
+            if (now - g.lastSeen > this.heartbeatTimeoutMs) {
+              expired.push(slot);
+            }
+          }
+          for (const slot of expired) {
+            this._handleGuestDropped(slot);
+          }
+        }, checkPeriod);
+      }
+
+      _handleHostMessage(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        const gid = typeof msg.guestId === 'string' ? msg.guestId : '';
+        if (!gid) return;
+
+        if (msg.type === 'join') {
+          // Idempotent join: if this guestId already holds a slot, re-send welcome
+          if (this.guestIdToSlot.has(gid)) {
+            const existingSlot = this.guestIdToSlot.get(gid);
+            const existing = this.guests.get(existingSlot);
+            if (existing) {
+              existing.lastSeen = Date.now();
+              this._publish(this.hostTopic, {
+                type: 'welcome',
+                guestId: gid,
+                slot: existingSlot,
+                roomCode: this.roomCode,
+                players: this.getLobbyPlayers()
+              });
+            }
+            return;
+          }
+
+          if (this.inMatch) {
+            this._publish(this.hostTopic, {
+              type: 'reject',
+              guestId: gid,
+              reason: '此房間遊戲已開始。'
+            });
+            return;
+          }
+
+          let freeSlot = null;
+          for (let s = 1; s < MAX_FIGHTERS; s++) {
+            if (!this.guests.has(s)) {
+              freeSlot = s;
+              break;
+            }
+          }
+          if (freeSlot === null) {
+            this._publish(this.hostTopic, {
+              type: 'reject',
+              guestId: gid,
+              reason: `此房間人數已滿（最多 ${MAX_FIGHTERS} 人）。`
+            });
+            return;
+          }
+
+          const gName = String(msg.name || '').trim().slice(0, 12) || FIGHTER_STYLES[freeSlot].defaultLabel;
+          this.guests.set(freeSlot, { guestId: gid, name: gName, lastSeen: Date.now() });
+          this.guestIdToSlot.set(gid, freeSlot);
+
+          this._publish(this.hostTopic, {
+            type: 'welcome',
+            guestId: gid,
+            slot: freeSlot,
+            roomCode: this.roomCode,
+            players: this.getLobbyPlayers()
+          });
+          this._broadcastLobby();
+          this._notifyHostLobby();
+        } else if (msg.type === 'input') {
+          const slot = this.guestIdToSlot.get(gid);
+          if (slot === undefined) return;
+          const g = this.guests.get(slot);
+          if (g) g.lastSeen = Date.now();
+          if (this.cb.onGuestInput) {
+            this.cb.onGuestInput(slot, msg.mx, msg.my, msg.aim);
+          }
+        } else if (msg.type === 'heartbeat') {
+          const slot = this.guestIdToSlot.get(gid);
+          if (slot === undefined) return;
+          const g = this.guests.get(slot);
+          if (g) g.lastSeen = Date.now();
+          if (msg.rematchReady && this.matchEnded && msg.matchId === this.matchId && !this.rematchReady.has(slot)) {
+            this.rematchReady.add(slot);
+            this._broadcastRematchStatus();
+          }
+        } else if (msg.type === 'rematch_ready') {
+          const slot = this.guestIdToSlot.get(gid);
+          if (slot === undefined || !this.inMatch) return;
+          const g = this.guests.get(slot);
+          if (g) g.lastSeen = Date.now();
+          if (typeof msg.matchId === 'number' && msg.matchId !== this.matchId) return;
+          if (!this.rematchReady.has(slot)) {
+            this.rematchReady.add(slot);
+          }
+          this._broadcastRematchStatus();
+        } else if (msg.type === 'leave') {
+          const slot = this.guestIdToSlot.get(gid);
+          if (slot !== undefined) {
+            this._handleGuestDropped(slot);
+          }
+        }
+      }
+
+      _handleGuestDropped(slot) {
+        if (this.destroyed) return;
+        const g = this.guests.get(slot);
+        if (!g) return;
+        this.guests.delete(slot);
+        this.guestIdToSlot.delete(g.guestId);
+        this.rematchReady.delete(slot);
+        if (this.inMatch) {
+          if (this.guests.size === 0) {
+            this.destroy();
+            if (this.cb.onDisconnect) {
+              this.cb.onDisconnect('所有連線玩家均已離開房間。');
+            }
+          } else {
+            if (this.cb.onPlayerDropped) {
+              this.cb.onPlayerDropped(slot);
+            }
+            if (this.matchEnded) {
+              this._broadcastRematchStatus();
+            }
+          }
+        } else {
+          this._broadcastLobby();
+          this._notifyHostLobby();
+        }
       }
 
       joinRoom(code, playerName) {
         this.destroy();
-        if (!this._checkPeerAvailable()) return;
+        if (!this._checkMqttAvailable()) return;
 
         const cleanCode = String(code || '').trim().toUpperCase();
         if (cleanCode.length !== 6) {
-          this.cb.onError('請輸入 6 碼房號。');
+          if (this.cb.onError) this.cb.onError('請輸入 6 碼房號。');
           return;
         }
 
         this.destroyed = false;
         this.role = 'guest';
         this.roomCode = cleanCode;
+        this._setTopics(cleanCode);
         this.myName = playerName || '玩家';
+        this.guestId = generateClientId('g');
         this.inMatch = false;
-
-        try {
-          this.peer = new window.Peer();
-        } catch (err) {
-          this.cb.onError('建立連線失敗，請稍後再試。');
-          return;
-        }
+        this.matchId = 0;
+        this.matchEnded = false;
+        this.rematchReady.clear();
+        this.myRematchReady = false;
+        this.welcomed = false;
+        this.activeBroker = null;
+        this.lastHostMsgAt = 0;
+        this._probes = [];
+        this._nextProbeIdx = 0;
+        this._failedProbes = 0;
 
         this.connectTimer = setTimeout(() => {
-          if (!this.hostConn || !this.hostConn.open) {
+          if (!this.welcomed && !this.destroyed) {
             this.destroy();
-            this.cb.onError('找不到房間或連線逾時，請確認房號是否正確。');
-          }
-        }, 10000);
-
-        this.peer.on('open', () => {
-          if (this.destroyed) return;
-          const hostPeerId = ROOM_PREFIX + cleanCode.toLowerCase();
-          const conn = this.peer.connect(hostPeerId, { reliable: true });
-          this.hostConn = conn;
-
-          conn.on('open', () => {
-            clearTimeout(this.connectTimer);
-            conn.send({ type: 'join', name: this.myName });
-          });
-
-          conn.on('data', (msg) => {
-            if (!msg || typeof msg !== 'object') return;
-            if (msg.type === 'reject') {
-              clearTimeout(this.connectTimer);
-              this.destroy();
-              this.cb.onError(msg.reason || '無法加入房間。');
-            } else if (msg.type === 'welcome') {
-              this.mySlot = msg.slot;
-              this.cb.onLobbyUpdate(this.roomCode, msg.players, false);
-            } else if (msg.type === 'lobby') {
-              this.cb.onLobbyUpdate(this.roomCode, msg.players, false);
-            } else if (msg.type === 'start') {
-              this.inMatch = true;
-              this.cb.onStartGame(msg.roster, this.mySlot);
-            } else if (msg.type === 'state') {
-              this.cb.onStateSnapshot(msg);
+            if (this.cb.onError) {
+              this.cb.onError('找不到房間或連線逾時，請確認房號是否正確。');
             }
-          });
+          }
+        }, this.joinTimeoutMs);
 
-          const onHostLost = () => {
-            clearTimeout(this.connectTimer);
-            if (this.destroyed) return;
+        // Try brokers in order; if a broker fails or host doesn't answer promptly, probe next broker.
+        // First welcome matching guestId wins and closes all other broker probes.
+        this._guestStartNextProbe();
+      }
+
+      _guestStartNextProbe() {
+        if (this.destroyed || this.welcomed || this.role !== 'guest') return;
+        const idx = this._nextProbeIdx;
+        if (idx >= this.brokers.length) return;
+        this._nextProbeIdx += 1;
+
+        const lib = this._getMqttLib();
+        const url = this.brokers[idx];
+        const probe = {
+          idx,
+          url,
+          client: null,
+          connected: false,
+          failed: false,
+          staggerTimer: null,
+          retryTimer: null
+        };
+        this._probes.push(probe);
+
+        const markProbeFailed = () => {
+          if (probe.failed || this.destroyed || this.welcomed) return;
+          probe.failed = true;
+          clearTimeout(probe.staggerTimer);
+          clearInterval(probe.retryTimer);
+          probe.staggerTimer = null;
+          probe.retryTimer = null;
+          if (probe.client) {
+            try { probe.client.end(true); } catch (_) {}
+          }
+          this._failedProbes += 1;
+          if (this._nextProbeIdx < this.brokers.length) {
+            this._guestStartNextProbe();
+          } else if (this._failedProbes >= this.brokers.length) {
             this.destroy();
-            this.cb.onDisconnect('與房主的連線已中斷。');
-          };
+            if (this.cb.onError) {
+              this.cb.onError('無法連線至公開伺服器，請檢查網路狀態。');
+            }
+          }
+        };
 
-          conn.on('close', onHostLost);
-          conn.on('error', onHostLost);
+        // If host doesn't answer on this broker in time, also start probing the next broker in order
+        if (this._nextProbeIdx < this.brokers.length) {
+          probe.staggerTimer = setTimeout(() => {
+            probe.staggerTimer = null;
+            if (!this.destroyed && !this.welcomed) {
+              this._guestStartNextProbe();
+            }
+          }, this.guestProbeStaggerMs);
+        }
+
+        let client;
+        try {
+          client = lib.connect(url, {
+            clientId: generateClientId('lc-g'),
+            clean: true,
+            connectTimeout: this.brokerTryTimeoutMs,
+            reconnectPeriod: 0,
+            keepalive: 30
+          });
+        } catch (_) {
+          markProbeFailed();
+          return;
+        }
+        probe.client = client;
+
+        client.on('connect', () => {
+          if (probe.failed || this.destroyed || this.welcomed) {
+            try { client.end(true); } catch (_) {}
+            return;
+          }
+          client.subscribe(this.hostTopic, (err) => {
+            if (probe.failed || this.destroyed || this.welcomed) {
+              try { client.end(true); } catch (_) {}
+              return;
+            }
+            if (err) {
+              markProbeFailed();
+              return;
+            }
+            probe.connected = true;
+            const sendJoin = () => {
+              if (probe.failed || this.destroyed || this.welcomed) return;
+              try {
+                client.publish(this.guestTopic, JSON.stringify({
+                  type: 'join',
+                  guestId: this.guestId,
+                  name: this.myName
+                }), { qos: 0, retain: false });
+              } catch (_) {}
+            };
+            sendJoin();
+            probe.retryTimer = setInterval(sendJoin, this.guestJoinRetryMs);
+          });
         });
 
-        this.peer.on('error', (err) => {
-          clearTimeout(this.connectTimer);
-          if (this.destroyed) return;
-          const msg = (err && err.type === 'peer-unavailable')
-            ? '找不到此房號，請確認房主已建立房間。'
-            : '連線發生錯誤，請檢查網路狀態。';
+        client.on('message', (topic, payload) => {
+          if (this.destroyed || topic !== this.hostTopic) return;
+          let msg;
+          try {
+            msg = JSON.parse(decodeMqttPayload(payload));
+          } catch (_) {
+            return;
+          }
+          if (!msg || typeof msg !== 'object') return;
+
+          if (!this.welcomed) {
+            if (msg.type === 'reject' && msg.guestId === this.guestId) {
+              this.destroy();
+              if (this.cb.onError) {
+                this.cb.onError(msg.reason || '無法加入房間。');
+              }
+              return;
+            }
+            if (msg.type === 'welcome' && msg.guestId === this.guestId) {
+              this.welcomed = true;
+              clearTimeout(this.connectTimer);
+              this.connectTimer = null;
+              this.client = client;
+              this.activeBroker = url;
+              this.mySlot = msg.slot;
+              this.lastHostMsgAt = Date.now();
+              this._cleanupProbes(probe);
+              this._startGuestTimers();
+              if (this.cb.onLobbyUpdate) {
+                this.cb.onLobbyUpdate(this.roomCode, msg.players, false);
+              }
+            }
+            return;
+          }
+
+          if (client !== this.client) return;
+          this._handleGuestMessage(msg);
+        });
+
+        const onLost = () => {
+          if (!this.welcomed) {
+            markProbeFailed();
+          } else if (!this.destroyed && client === this.client) {
+            this.client = null; // Socket already closed; skip leave publish
+            this.destroy();
+            if (this.cb.onDisconnect) {
+              this.cb.onDisconnect('與房主的連線已中斷。');
+            }
+          }
+        };
+
+        client.on('error', onLost);
+        client.on('close', onLost);
+      }
+
+      _cleanupProbes(winnerProbe) {
+        for (const p of this._probes) {
+          clearTimeout(p.staggerTimer);
+          clearInterval(p.retryTimer);
+          p.staggerTimer = null;
+          p.retryTimer = null;
+          if (p !== winnerProbe && p.client) {
+            p.failed = true;
+            try { p.client.end(true); } catch (_) {}
+          }
+        }
+        this._probes = [];
+      }
+
+      _startGuestTimers() {
+        clearInterval(this.heartbeatTimer);
+        clearInterval(this.livenessTimer);
+
+        this.heartbeatTimer = setInterval(() => {
+          if (this.destroyed || this.role !== 'guest' || !this.welcomed || !this.client) return;
+          this._publish(this.guestTopic, {
+            type: 'heartbeat',
+            guestId: this.guestId,
+            slot: this.mySlot,
+            rematchReady: this.myRematchReady,
+            matchId: this.matchId
+          });
+        }, this.heartbeatIntervalMs);
+
+        const checkPeriod = Math.min(1000, Math.max(40, Math.floor(this.heartbeatTimeoutMs / 3)));
+        this.livenessTimer = setInterval(() => {
+          if (this.destroyed || this.role !== 'guest' || !this.welcomed) return;
+          if (Date.now() - this.lastHostMsgAt > this.heartbeatTimeoutMs) {
+            this.destroy();
+            if (this.cb.onDisconnect) {
+              this.cb.onDisconnect('與房主的連線已中斷。');
+            }
+          }
+        }, checkPeriod);
+      }
+
+      _handleGuestMessage(msg) {
+        if (msg.guestId && msg.guestId !== this.guestId) return;
+        this.lastHostMsgAt = Date.now();
+
+        if (msg.type === 'lobby') {
+          if (this.cb.onLobbyUpdate) {
+            this.cb.onLobbyUpdate(this.roomCode, msg.players, false);
+          }
+        } else if (msg.type === 'start') {
+          this.inMatch = true;
+          this.matchEnded = false;
+          this.myRematchReady = false;
+          if (typeof msg.matchId === 'number') {
+            this.matchId = msg.matchId;
+          }
+          if (this.cb.onStartGame) {
+            this.cb.onStartGame(msg.roster, this.mySlot);
+          }
+        } else if (msg.type === 'state') {
+          if (typeof msg.matchId === 'number' && this.matchId > 0 && msg.matchId !== this.matchId) return;
+          if (this.cb.onStateSnapshot) {
+            this.cb.onStateSnapshot(msg);
+          }
+        } else if (msg.type === 'rematch_status') {
+          if (typeof msg.matchId === 'number' && this.matchId > 0 && msg.matchId !== this.matchId) return;
+          const readySlots = Array.isArray(msg.readySlots) ? msg.readySlots : [];
+          const readyCount = typeof msg.readyCount === 'number' ? msg.readyCount : readySlots.length;
+          const totalHumans = typeof msg.totalHumans === 'number' ? msg.totalHumans : 2;
+          if (this.cb.onRematchUpdate) {
+            this.cb.onRematchUpdate({
+              readySlots,
+              readyCount,
+              totalHumans,
+              isSelfReady: readySlots.includes(this.mySlot) || this.myRematchReady
+            });
+          }
+        } else if (msg.type === 'host_leave') {
+          const c = this.client;
+          this.client = null; // Avoid echoing leave back to departed host
+          try { if (c) c.end(true); } catch (_) {}
           this.destroy();
-          this.cb.onError(msg);
-        });
+          if (this.cb.onDisconnect) {
+            this.cb.onDisconnect('房主已離開房間。');
+          }
+        }
+        // 'heartbeat' already refreshed lastHostMsgAt above
       }
 
       getLobbyPlayers() {
@@ -3008,7 +3830,7 @@
           { slot: 0, roleLabel: '房主', name: this.myName, connected: true }
         ];
         for (let s = 1; s < MAX_FIGHTERS; s++) {
-          const g = this.guestConns.get(s);
+          const g = this.guests.get(s);
           list.push({
             slot: s,
             roleLabel: FIGHTER_STYLES[s].defaultLabel,
@@ -3020,7 +3842,7 @@
       }
 
       getHumanCount() {
-        return 1 + this.guestConns.size;
+        return 1 + this.guests.size;
       }
 
       buildMatchRoster() {
@@ -3029,7 +3851,7 @@
         ];
         let botNum = 0;
         for (let s = 1; s < MAX_FIGHTERS; s++) {
-          const g = this.guestConns.get(s);
+          const g = this.guests.get(s);
           if (g) {
             roster.push({ slot: s, name: g.name, isBot: false });
           } else {
@@ -3041,62 +3863,155 @@
       }
 
       _notifyHostLobby() {
-        this.cb.onLobbyUpdate(this.roomCode, this.getLobbyPlayers(), true);
+        if (this.cb.onLobbyUpdate) {
+          this.cb.onLobbyUpdate(this.roomCode, this.getLobbyPlayers(), true);
+        }
       }
 
       _broadcastLobby() {
-        const payload = { type: 'lobby', players: this.getLobbyPlayers() };
-        for (const g of this.guestConns.values()) {
-          if (g.conn && g.conn.open) g.conn.send(payload);
-        }
-      }
-
-      broadcastStart(roster) {
-        this.inMatch = true;
-        const payload = { type: 'start', roster };
-        for (const g of this.guestConns.values()) {
-          if (g.conn && g.conn.open) g.conn.send(payload);
-        }
-      }
-
-      broadcastState(snapshot) {
         if (this.role !== 'host') return;
-        for (const g of this.guestConns.values()) {
-          if (g.conn && g.conn.open) {
-            try { g.conn.send(snapshot); } catch (_) {}
+        this._publish(this.hostTopic, { type: 'lobby', players: this.getLobbyPlayers() });
+      }
+
+      getRematchStatus() {
+        const readySlots = [];
+        if (this.rematchReady.has(0)) readySlots.push(0);
+        for (const slot of this.guests.keys()) {
+          if (this.rematchReady.has(slot)) readySlots.push(slot);
+        }
+        readySlots.sort((a, b) => a - b);
+        const totalHumans = this.getHumanCount();
+        return {
+          readySlots,
+          readyCount: readySlots.length,
+          totalHumans
+        };
+      }
+
+      _broadcastRematchStatus() {
+        if (this.role !== 'host' || this.destroyed) return;
+        const status = this.getRematchStatus();
+        this._publish(this.hostTopic, {
+          type: 'rematch_status',
+          matchId: this.matchId,
+          readySlots: status.readySlots,
+          readyCount: status.readyCount,
+          totalHumans: status.totalHumans
+        });
+        if (this.cb.onRematchUpdate) {
+          this.cb.onRematchUpdate({
+            ...status,
+            isSelfReady: status.readySlots.includes(0)
+          });
+        }
+        if (this.matchEnded && status.totalHumans >= 2 && status.readyCount >= status.totalHumans) {
+          this.matchEnded = false;
+          if (this.cb.onAllRematchReady) {
+            this.cb.onAllRematchReady();
           }
         }
       }
 
-      sendGuestInput(mx, my, aim) {
-        if (this.role !== 'guest' || !this.hostConn || !this.hostConn.open) return;
-        try {
-          this.hostConn.send({
-            type: 'input',
-            mx: Number(mx.toFixed(3)),
-            my: Number(my.toFixed(3)),
-            aim: Number(aim.toFixed(4))
+      setMatchEnded(ended) {
+        if (this.role !== 'host') return;
+        this.matchEnded = !!ended;
+        if (this.matchEnded) {
+          this._broadcastRematchStatus();
+        }
+      }
+
+      voteRematch() {
+        if (this.destroyed || !this.client) return;
+        if (this.role === 'host') {
+          if (!this.inMatch) return;
+          this.rematchReady.add(0);
+          this._broadcastRematchStatus();
+        } else if (this.role === 'guest' && this.welcomed) {
+          this.myRematchReady = true;
+          this._publish(this.guestTopic, {
+            type: 'rematch_ready',
+            guestId: this.guestId,
+            slot: this.mySlot,
+            matchId: this.matchId
           });
-        } catch (_) {}
+        }
+      }
+
+      broadcastStart(roster) {
+        if (this.role !== 'host') return;
+        this.matchId += 1;
+        this.inMatch = true;
+        this.matchEnded = false;
+        this.rematchReady.clear();
+        this._publish(this.hostTopic, { type: 'start', matchId: this.matchId, roster });
+      }
+
+      broadcastState(snapshot) {
+        if (this.role !== 'host' || !this.client || this.destroyed) return;
+        this._publish(this.hostTopic, { ...snapshot, matchId: this.matchId });
+      }
+
+      sendGuestInput(mx, my, aim) {
+        if (this.role !== 'guest' || !this.welcomed || !this.client || this.destroyed) return;
+        this._publish(this.guestTopic, {
+          type: 'input',
+          guestId: this.guestId,
+          slot: this.mySlot,
+          mx: Number(mx.toFixed(3)),
+          my: Number(my.toFixed(3)),
+          aim: Number(aim.toFixed(4))
+        });
       }
 
       destroy() {
+        // Send graceful leave notice before closing socket
+        if (!this.destroyed && this.client) {
+          try {
+            if (this.role === 'guest' && this.welcomed && this.guestTopic) {
+              this.client.publish(this.guestTopic, JSON.stringify({
+                type: 'leave',
+                guestId: this.guestId,
+                slot: this.mySlot
+              }), { qos: 0, retain: false });
+            } else if (this.role === 'host' && this.hostTopic) {
+              this.client.publish(this.hostTopic, JSON.stringify({
+                type: 'host_leave'
+              }), { qos: 0, retain: false });
+            }
+          } catch (_) {}
+        }
+
         this.destroyed = true;
         clearTimeout(this.connectTimer);
         this.connectTimer = null;
+        clearTimeout(this._hostBrokerTimer);
+        this._hostBrokerTimer = null;
+        clearInterval(this.heartbeatTimer);
+        this.heartbeatTimer = null;
+        clearInterval(this.livenessTimer);
+        this.livenessTimer = null;
+
+        this._cleanupProbes(null);
+        for (const c of this._pendingClients) {
+          try { c.end(true); } catch (_) {}
+        }
+        this._pendingClients.clear();
+
+        if (this.client) {
+          const c = this.client;
+          this.client = null;
+          try { c.end(); } catch (_) {}
+        }
+
+        this.guests.clear();
+        this.guestIdToSlot.clear();
+        this.rematchReady.clear();
+        this.myRematchReady = false;
+        this.matchEnded = false;
+        this.matchId = 0;
         this.inMatch = false;
-        for (const g of this.guestConns.values()) {
-          try { g.conn.close(); } catch (_) {}
-        }
-        this.guestConns.clear();
-        if (this.hostConn) {
-          try { this.hostConn.close(); } catch (_) {}
-          this.hostConn = null;
-        }
-        if (this.peer) {
-          try { this.peer.destroy(); } catch (_) {}
-          this.peer = null;
-        }
+        this.welcomed = false;
+        this.activeBroker = null;
         this.role = null;
       }
     }
@@ -3113,6 +4028,8 @@
       playerNameInput: document.getElementById('playerNameInput'),
       btnSingle: document.getElementById('btnSingle'),
       btnOnline: document.getElementById('btnOnline'),
+      btnMenuFsMain: document.getElementById('btnMenuFsMain'),
+      menuFsNotice: document.getElementById('menuFsNotice'),
       onlineOverlay: document.getElementById('onlineOverlay'),
       btnCreateRoom: document.getElementById('btnCreateRoom'),
       roomCodeInput: document.getElementById('roomCodeInput'),
@@ -3135,6 +4052,12 @@
       btnHudMute: document.getElementById('btnHudMute'),
       btnHudFs: document.getElementById('btnHudFs'),
       btnHudExit: document.getElementById('btnHudExit'),
+      touchControls: document.getElementById('touchControls'),
+      touchPadMove: document.getElementById('touchPadMove'),
+      touchKnobMove: document.getElementById('touchKnobMove'),
+      touchPadAim: document.getElementById('touchPadAim'),
+      touchKnobAim: document.getElementById('touchKnobAim'),
+      touchAimArrow: document.getElementById('touchAimArrow'),
       hudSpectatePill: document.getElementById('hudSpectatePill'),
       btnSpectateRestart: document.getElementById('btnSpectateRestart'),
       gameoverOverlay: document.getElementById('gameoverOverlay'),
@@ -3146,27 +4069,70 @@
       errorOverlay: document.getElementById('errorOverlay'),
       errorTitle: document.getElementById('errorTitle'),
       errorDesc: document.getElementById('errorDesc'),
-      btnErrorBack: document.getElementById('btnErrorBack')
+      btnErrorBack: document.getElementById('btnErrorBack'),
+      toastBanner: document.getElementById('toastBanner')
     };
 
     const sound = new SoundEngine();
     const renderer = new ArenaRenderer(ui.canvas);
     const engine = new GameEngine();
     const fx = new EffectsManager();
-    const controls = new InputController(ui.canvas, renderer, sound);
+    const controls = new InputController(ui.canvas, renderer, sound, {
+      root: ui.touchControls,
+      movePad: ui.touchPadMove,
+      moveKnob: ui.touchKnobMove,
+      aimPad: ui.touchPadAim,
+      aimKnob: ui.touchKnobAim,
+      aimArrow: ui.touchAimArrow
+    });
 
     let appMode = 'MENU'; // 'MENU' | 'SINGLE' | 'ONLINE_HOST' | 'ONLINE_GUEST'
     let localSlot = 0;
     let lastNetTick = 0;
     let lastProcessedEventId = 0;
     let hudShownGameover = false;
+    let latestRematchStatus = { readySlots: [], readyCount: 0, totalHumans: 2, isSelfReady: false };
 
-    // Guest interpolated render state (reconstructed from host 20Hz snapshots)
+    function resetRematchState(totalHumans = 2) {
+      latestRematchStatus = {
+        readySlots: [],
+        readyCount: 0,
+        totalHumans,
+        isSelfReady: false
+      };
+      ui.btnRematch.disabled = false;
+      ui.btnRematch.textContent = '再來一局';
+      ui.btnRematch.classList.remove('btn-ready-done');
+    }
+
+    function updateRematchUI() {
+      ui.btnRematch.classList.remove('hidden');
+      if (appMode === 'SINGLE') {
+        ui.btnRematch.disabled = false;
+        ui.btnRematch.textContent = '再來一局';
+        ui.btnRematch.classList.remove('btn-ready-done');
+        ui.gameoverWaitMsg.classList.add('hidden');
+        return;
+      }
+      const selfReady = !!latestRematchStatus.isSelfReady;
+      const rc = latestRematchStatus.readyCount;
+      const th = latestRematchStatus.totalHumans;
+      ui.btnRematch.disabled = selfReady;
+      ui.btnRematch.textContent = selfReady ? '已準備 ✓' : '再來一局';
+      ui.btnRematch.classList.toggle('btn-ready-done', selfReady);
+      ui.gameoverWaitMsg.classList.remove('hidden');
+      ui.gameoverWaitMsg.textContent = selfReady
+        ? `已準備 ${rc}/${th}（等待其他玩家準備…）`
+        : `已準備 ${rc}/${th}（全部準備後自動開始下一局）`;
+    }
+
+    // Guest interpolated render state (reconstructed from host ~18Hz snapshots)
     const guestRenderState = {
       round: 1,
       phase: 'AIM',
       timer: 5.0,
       roundDuration: 5.0,
+      cageScale: 1.0,
       winnerSlot: null,
       time: 0,
       fighters: [],
@@ -3177,7 +4143,8 @@
     const previewState = {
       round: 1,
       phase: 'IDLE',
-      timer: 6,
+      timer: 5,
+      cageScale: 1.0,
       time: 0,
       fighters: [
         { slot: 0, name: '玩家', alive: true, x: -115, y: -95, aim: 0.65, moving: false, bobPhase: 0 },
@@ -3271,11 +4238,14 @@
         localSlot = assignedSlot;
         lastProcessedEventId = 0;
         hudShownGameover = false;
+        const humanTotal = roster.filter(r => !r.isBot).length || 2;
+        resetRematchState(humanTotal);
         fx.clear();
         controls.reset();
         guestRenderState.round = 1;
         guestRenderState.phase = 'AIM';
         guestRenderState.timer = getRoundDuration(1);
+        guestRenderState.cageScale = 1.0;
         guestRenderState.winnerSlot = null;
         guestRenderState.beams = [];
         guestRenderState.fighters = roster.map((r, i) => ({
@@ -3299,11 +4269,16 @@
       onStateSnapshot(snap) {
         if (appMode !== 'ONLINE_GUEST') return;
         const prevPhase = guestRenderState.phase;
+        const prevCageScale = guestRenderState.cageScale;
         const revealedNow = (snap.phase === 'FIRE' || snap.phase === 'GAMEOVER') && prevPhase === 'AIM';
         guestRenderState.round = snap.round;
         guestRenderState.phase = snap.phase;
         guestRenderState.timer = snap.timer;
         guestRenderState.roundDuration = snap.roundDuration;
+        if (typeof snap.cageScale === 'number' && isFinite(snap.cageScale)) {
+          guestRenderState.cageScale = snap.cageScale;
+        }
+        const cageShrunkNow = guestRenderState.cageScale < prevCageScale - 0.01;
         guestRenderState.winnerSlot = snap.winnerSlot;
         guestRenderState.beams = snap.beams || [];
 
@@ -3322,7 +4297,7 @@
             gf.tx = sf.x;
             gf.ty = sf.y;
             gf.taim = sf.aim;
-            if (!gf.initialized || revealedNow) {
+            if (!gf.initialized || revealedNow || cageShrunkNow) {
               gf.x = sf.x;
               gf.y = sf.y;
               gf.aim = sf.aim;
@@ -3342,12 +4317,31 @@
         }
       },
 
+      onGuestInput(slot, mx, my, aim) {
+        if (appMode === 'ONLINE_HOST') {
+          engine.setPlayerInput(slot, mx, my, aim);
+        }
+      },
+
       onPlayerDropped(slot) {
         // Convert disconnected guest into a bot on host so remaining players can finish cleanly
         const f = engine.fighters[slot];
         if (f && f.alive) {
           f.isBot = true;
           f.name = f.name + '(斷線)';
+        }
+      },
+
+      onRematchUpdate(status) {
+        latestRematchStatus = status;
+        if (hudShownGameover) {
+          updateRematchUI();
+        }
+      },
+
+      onAllRematchReady() {
+        if (appMode === 'ONLINE_HOST') {
+          startOnlineHostMatch();
         }
       },
 
@@ -3384,19 +4378,24 @@
 
       if (screen === 'MENU') {
         ui.menuOverlay.classList.remove('hidden');
+        controls.syncPadVisuals({ inMatch: false, isGameover: false, canControl: false, currentAim: null });
       } else if (screen === 'ONLINE') {
         ui.onlineOverlay.classList.remove('hidden');
         ui.onlineStatus.textContent = '';
         ui.onlineStatus.classList.remove('error');
         ui.btnCreateRoom.disabled = false;
         ui.btnJoinRoom.disabled = false;
+        controls.syncPadVisuals({ inMatch: false, isGameover: false, canControl: false, currentAim: null });
       } else if (screen === 'LOBBY') {
         ui.lobbyOverlay.classList.remove('hidden');
+        controls.syncPadVisuals({ inMatch: false, isGameover: false, canControl: false, currentAim: null });
       } else if (screen === 'GAME') {
         ui.hud.classList.remove('hidden');
         ui.menuTools.classList.add('hidden');
+        controls.syncPadVisuals({ inMatch: true, isGameover: false, canControl: true, currentAim: null });
       } else if (screen === 'ERROR') {
         ui.errorOverlay.classList.remove('hidden');
+        controls.syncPadVisuals({ inMatch: false, isGameover: false, canControl: false, currentAim: null });
       }
     }
 
@@ -3411,6 +4410,7 @@
       appMode = 'SINGLE';
       localSlot = 0;
       hudShownGameover = false;
+      resetRematchState(1);
       fx.clear();
       controls.reset();
       const playerName = getSanitizedName();
@@ -3428,6 +4428,7 @@
       appMode = 'ONLINE_HOST';
       localSlot = 0;
       hudShownGameover = false;
+      resetRematchState(net.getHumanCount());
       fx.clear();
       controls.reset();
       const roster = net.buildMatchRoster();
@@ -3442,33 +4443,170 @@
       appMode = 'MENU';
       engine.phase = 'IDLE';
       hudShownGameover = false;
+      resetRematchState(2);
       fx.clear();
       controls.reset();
       showScreen('MENU');
     }
 
-    // Fullscreen toggle helper
-    function toggleFullscreen() {
+    // Toast & Fullscreen + Landscape Orientation Lock helpers
+    let toastTimer = null;
+    function showToast(msg, durationMs = 3800) {
+      if (!ui.toastBanner) return;
+      ui.toastBanner.textContent = msg;
+      ui.toastBanner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        ui.toastBanner.classList.add('hidden');
+      }, durationMs);
+    }
+
+    function showFsFallback(msg, showOnMenu = false) {
+      showToast(msg, 4200);
+      if (showOnMenu && ui.menuFsNotice) {
+        ui.menuFsNotice.textContent = msg;
+        ui.menuFsNotice.classList.remove('hidden');
+      }
+    }
+
+    function clearMenuFsNotice() {
+      if (ui.menuFsNotice) {
+        ui.menuFsNotice.textContent = '';
+        ui.menuFsNotice.classList.add('hidden');
+      }
+    }
+
+    function isFullscreenActive() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    }
+
+    function lockLandscapeIfSupported(fromExplicitButton = false) {
+      const orientation = (typeof screen !== 'undefined') ? screen.orientation : null;
+      const isPortraitTouch = controls.isTouchDevice && window.innerHeight > window.innerWidth;
+      if (!orientation || typeof orientation.lock !== 'function') {
+        if (isPortraitTouch) {
+          showFsFallback('已進入全螢幕；此瀏覽器不支援自動鎖定橫向，請手動橫持裝置。', fromExplicitButton);
+        }
+        return Promise.resolve(false);
+      }
+      try {
+        const res = orientation.lock('landscape');
+        if (res && typeof res.then === 'function') {
+          return res.then(() => {
+            setTimeout(() => renderer.resize(), 100);
+            return true;
+          }).catch(() => {
+            if (isPortraitTouch) {
+              showFsFallback('已進入全螢幕；瀏覽器未允許自動鎖定橫向，請手動橫持裝置。', fromExplicitButton);
+            }
+            return false;
+          });
+        }
+        return Promise.resolve(true);
+      } catch (_) {
+        if (isPortraitTouch) {
+          showFsFallback('已進入全螢幕；瀏覽器未允許自動鎖定橫向，請手動橫持裝置。', fromExplicitButton);
+        }
+        return Promise.resolve(false);
+      }
+    }
+
+    function requestFullscreenAndLandscape(opts = {}) {
+      const fromExplicitButton = !!opts.fromExplicitButton;
+      const silentIfAlreadyFs = !!opts.silentIfAlreadyFs;
+      sound.unlock();
+
+      if (isFullscreenActive()) {
+        clearMenuFsNotice();
+        if (!silentIfAlreadyFs || (controls.isTouchDevice && window.innerHeight > window.innerWidth)) {
+          return lockLandscapeIfSupported(fromExplicitButton).then(() => true);
+        }
+        return Promise.resolve(true);
+      }
+
+      const el = document.documentElement;
+      const reqFn = el && (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen);
+      if (!reqFn || document.fullscreenEnabled === false) {
+        showFsFallback('此瀏覽器不支援或已封鎖全螢幕模式，您仍可正常遊玩（建議手動橫持裝置）。', fromExplicitButton);
+        return Promise.resolve(false);
+      }
+
+      try {
+        const res = reqFn.call(el);
+        if (res && typeof res.then === 'function') {
+          return res.then(() => {
+            clearMenuFsNotice();
+            updateFullscreenButtons();
+            setTimeout(() => renderer.resize(), 80);
+            return lockLandscapeIfSupported(fromExplicitButton).then(() => true);
+          }).catch(() => {
+            showFsFallback('瀏覽器已封鎖全螢幕模式，您仍可正常遊玩（建議手動橫持裝置）。', fromExplicitButton);
+            return false;
+          });
+        }
+        // Legacy webkitRequestFullscreen (void return)
+        return new Promise((resolve) => {
+          setTimeout(() => {
+            updateFullscreenButtons();
+            renderer.resize();
+            if (isFullscreenActive()) {
+              clearMenuFsNotice();
+              lockLandscapeIfSupported(fromExplicitButton).then(() => resolve(true));
+            } else {
+              showFsFallback('瀏覽器已封鎖全螢幕模式，您仍可正常遊玩（建議手動橫持裝置）。', fromExplicitButton);
+              resolve(false);
+            }
+          }, 220);
+        });
+      } catch (_) {
+        showFsFallback('瀏覽器已封鎖全螢幕模式，您仍可正常遊玩（建議手動橫持裝置）。', fromExplicitButton);
+        return Promise.resolve(false);
+      }
+    }
+
+    function exitFullscreenSafe() {
       sound.unlock();
       const doc = document;
-      const el = doc.documentElement;
-      const isFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
+      const exitFn = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
       try {
-        if (!isFs) {
-          if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-        } else {
-          if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
-          else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+        if (typeof screen !== 'undefined' && screen.orientation && typeof screen.orientation.unlock === 'function') {
+          screen.orientation.unlock();
         }
       } catch (_) {}
+      if (!exitFn) return Promise.resolve(false);
+      try {
+        const res = exitFn.call(doc);
+        if (res && typeof res.then === 'function') {
+          return res.then(() => {
+            updateFullscreenButtons();
+            setTimeout(() => renderer.resize(), 80);
+            return true;
+          }).catch(() => false);
+        }
+        setTimeout(() => {
+          updateFullscreenButtons();
+          renderer.resize();
+        }, 100);
+        return Promise.resolve(true);
+      } catch (_) {
+        return Promise.resolve(false);
+      }
+    }
+
+    function toggleFullscreen(fromExplicitButton = false) {
+      if (isFullscreenActive()) {
+        return exitFullscreenSafe();
+      }
+      return requestFullscreenAndLandscape({ fromExplicitButton });
     }
 
     function updateFullscreenButtons() {
-      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      const label = isFs ? '退出全螢幕' : '全螢幕';
-      ui.btnMenuFs.textContent = label;
-      ui.btnHudFs.textContent = label;
+      const isFs = isFullscreenActive();
+      ui.btnMenuFs.textContent = isFs ? '退出全螢幕' : '全螢幕';
+      ui.btnHudFs.textContent = isFs ? '退出全螢幕' : '⛶ 全螢幕';
+      if (ui.btnMenuFsMain) {
+        ui.btnMenuFsMain.textContent = isFs ? '⛶ 退出全螢幕' : '⛶ 進入全螢幕';
+      }
     }
 
     function toggleMute() {
@@ -3479,14 +4617,19 @@
     }
 
     // UI button bindings
-    ui.btnSingle.addEventListener('click', startSinglePlayer);
+    ui.btnSingle.addEventListener('click', () => {
+      requestFullscreenAndLandscape({ silentIfAlreadyFs: true });
+      startSinglePlayer();
+    });
 
     ui.btnOnline.addEventListener('click', () => {
       sound.unlock();
       showScreen('ONLINE');
-      if (window.__peerLoadError || typeof window.Peer === 'undefined') {
-        ui.onlineStatus.textContent = '無法載入連線模組（PeerJS），請檢查網路連線，您仍可遊玩單機模式。';
+      if (window.__mqttLoadError) {
+        ui.onlineStatus.textContent = '無法載入連線模組（MQTT），請檢查網路連線，您仍可遊玩單機模式。';
         ui.onlineStatus.classList.add('error');
+      } else if (typeof window.mqtt === 'undefined') {
+        ui.onlineStatus.textContent = '連線模組載入中，請稍候片刻再建立或加入房間…';
       }
     });
 
@@ -3512,6 +4655,7 @@
         ui.onlineStatus.classList.add('error');
         return;
       }
+      requestFullscreenAndLandscape({ silentIfAlreadyFs: true });
       ui.onlineStatus.textContent = '正在連線至房間…';
       ui.onlineStatus.classList.remove('error');
       ui.btnCreateRoom.disabled = true;
@@ -3543,6 +4687,7 @@
 
     ui.btnStartOnline.addEventListener('click', () => {
       if (net.role === 'host' && net.getHumanCount() >= 2) {
+        requestFullscreenAndLandscape({ silentIfAlreadyFs: true });
         startOnlineHostMatch();
       }
     });
@@ -3553,28 +4698,46 @@
     ui.btnErrorBack.addEventListener('click', backToMenu);
 
     ui.btnRematch.addEventListener('click', () => {
+      requestFullscreenAndLandscape({ silentIfAlreadyFs: true });
       if (appMode === 'SINGLE') {
         startSinglePlayer();
-      } else if (appMode === 'ONLINE_HOST') {
-        startOnlineHostMatch();
+      } else if (appMode === 'ONLINE_HOST' || appMode === 'ONLINE_GUEST') {
+        if (!latestRematchStatus.isSelfReady) {
+          latestRematchStatus = {
+            ...latestRematchStatus,
+            isSelfReady: true,
+            readyCount: Math.min(latestRematchStatus.totalHumans, latestRematchStatus.readyCount + 1)
+          };
+          updateRematchUI();
+        }
+        net.voteRematch();
       }
     });
 
     ui.btnSpectateRestart.addEventListener('click', () => {
-      if (appMode === 'SINGLE') startSinglePlayer();
+      if (appMode === 'SINGLE') {
+        requestFullscreenAndLandscape({ silentIfAlreadyFs: true });
+        startSinglePlayer();
+      }
     });
 
-    ui.btnMenuFs.addEventListener('click', toggleFullscreen);
-    ui.btnHudFs.addEventListener('click', toggleFullscreen);
+    ui.btnMenuFsMain.addEventListener('click', () => toggleFullscreen(true));
+    ui.btnMenuFs.addEventListener('click', () => toggleFullscreen(true));
+    ui.btnHudFs.addEventListener('click', () => toggleFullscreen(false));
     ui.btnMenuMute.addEventListener('click', toggleMute);
     ui.btnHudMute.addEventListener('click', toggleMute);
 
-    document.addEventListener('fullscreenchange', updateFullscreenButtons);
-    document.addEventListener('webkitfullscreenchange', updateFullscreenButtons);
+    const onFullscreenChange = () => {
+      updateFullscreenButtons();
+      setTimeout(() => renderer.resize(), 80);
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
     // Update HUD DOM from current active state
     function updateHUD(state) {
-      ui.hudRound.textContent = `第 ${state.round} 回合`;
+      const isFinalDuel = typeof state.cageScale === 'number' && state.cageScale < 0.99;
+      ui.hudRound.textContent = isFinalDuel ? `第 ${state.round} 回合 · 最終決戰` : `第 ${state.round} 回合`;
 
       if (state.phase === 'AIM') {
         const displaySec = Math.max(0, state.timer);
@@ -3612,6 +4775,14 @@
       ui.hudSpectatePill.classList.toggle('hidden', !spectating);
       ui.btnSpectateRestart.classList.toggle('hidden', appMode !== 'SINGLE');
 
+      // Keep circular touch pads visible on touch devices during active match
+      controls.syncPadVisuals({
+        inMatch: appMode !== 'MENU',
+        isGameover: state.phase === 'GAMEOVER',
+        canControl: state.phase === 'AIM' && !!(me && me.alive),
+        currentAim: me ? me.aim : null
+      });
+
       // Show game over overlay once when match concludes
       if (state.phase === 'GAMEOVER' && !hudShownGameover) {
         hudShownGameover = true;
@@ -3630,13 +4801,11 @@
           ui.gameoverSub.textContent = `所有選手在第 ${state.round} 回合同時出局`;
         }
 
-        if (appMode === 'ONLINE_GUEST') {
-          ui.btnRematch.classList.add('hidden');
-          ui.gameoverWaitMsg.classList.remove('hidden');
-        } else {
-          ui.btnRematch.classList.remove('hidden');
-          ui.gameoverWaitMsg.classList.add('hidden');
+        if (appMode === 'ONLINE_HOST') {
+          const st = net.getRematchStatus();
+          latestRematchStatus = { ...st, isSelfReady: st.readySlots.includes(0) };
         }
+        updateRematchUI();
       }
     }
 
@@ -3667,10 +4836,13 @@
         const prevPhase = engine.phase;
         engine.step(dt);
 
-        // Broadcast authoritative state ~20x/sec (plus immediately on phase change)
+        // Broadcast authoritative state ~18x/sec (plus immediately on phase change)
         if (appMode === 'ONLINE_HOST') {
           const phaseChanged = engine.phase !== prevPhase;
-          if (phaseChanged || now - lastNetTick >= 50) {
+          if (engine.phase === 'GAMEOVER' && prevPhase !== 'GAMEOVER') {
+            net.setMatchEnded(true);
+          }
+          if (phaseChanged || now - lastNetTick >= 55) {
             lastNetTick = now;
             net.broadcastState(engine.getSnapshot());
           }
@@ -3681,11 +4853,13 @@
       } else if (appMode === 'ONLINE_GUEST') {
         guestRenderState.time += dt;
 
-        // Interpolate guest-rendered fighters smoothly between 20Hz host snapshots
+        // Interpolate guest-rendered fighters smoothly between ~18Hz host snapshots
+        const guestMaxAp = APOTHEM_CAGE * guestRenderState.cageScale - FIGHTER_R;
         for (const gf of guestRenderState.fighters) {
           const posAlpha = Math.min(1, dt * 18);
           gf.x += (gf.tx - gf.x) * posAlpha;
           gf.y += (gf.ty - gf.y) * posAlpha;
+          clampToOctagon(gf, guestMaxAp);
           if (gf.slot !== localSlot) {
             gf.aim = lerpAngle(gf.aim, gf.taim, Math.min(1, dt * 18));
           }
@@ -3697,12 +4871,12 @@
           b.age += dt;
         }
 
-        // Sample local input & send to host ~20x/sec
+        // Sample local input & send to host ~18x/sec
         const me = guestRenderState.fighters[localSlot];
         if (me && me.alive && guestRenderState.phase === 'AIM') {
           const inp = controls.sample(me);
           me.aim = inp.aim; // Immediate responsive local aim line
-          if (now - lastNetTick >= 50) {
+          if (now - lastNetTick >= 55) {
             lastNetTick = now;
             net.sendGuestInput(inp.mx, inp.my, inp.aim);
           }
@@ -3730,12 +4904,25 @@
       setTimeout(handleResize, 120);
     });
 
+    // Cleanly notify room if tab is closed/navigated away
+    window.addEventListener('pagehide', () => {
+      if (net.role) net.destroy();
+    });
+
     // Expose internals for automated verification if needed (harmless in production)
     window.__LaserCageDebug = {
       GameEngine,
       ArenaRenderer,
+      InputController,
       NetManager,
+      detectTouchDevice,
+      requestFullscreenAndLandscape,
+      toggleFullscreen,
+      isFullscreenActive,
       MAX_FIGHTERS,
+      FINAL_DUEL_CAGE_SCALE,
+      MQTT_BROKERS,
+      MQTT_TOPIC_PREFIX,
       FIGHTER_STYLES,
       R_CAGE,
       APOTHEM_CAGE,
