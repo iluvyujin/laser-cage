@@ -451,22 +451,6 @@
       gap: 10px;
     }
 
-    .hud-danger-pill {
-      position: absolute;
-      bottom: max(56px, calc(env(safe-area-inset-bottom) + 46px));
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 5px 14px;
-      border-radius: 999px;
-      background: rgba(200, 38, 38, 0.86);
-      border: 1px solid rgba(255, 190, 170, 0.65);
-      font-size: 13px;
-      font-weight: 800;
-      color: #fff;
-      box-shadow: 0 4px 16px rgba(200, 38, 38, 0.5);
-      white-space: nowrap;
-    }
-
     /* Game Over overlay (semi-transparent so arena & confetti stay visible) */
     #gameoverOverlay {
       background: rgba(8, 14, 11, 0.48);
@@ -521,6 +505,14 @@
       .hud-top-left {
         padding: 5px 8px;
       }
+      .lobby-list {
+        gap: 6px;
+        margin: 10px 0;
+      }
+      .lobby-slot {
+        padding: 7px 10px;
+        font-size: 13px;
+      }
     }
   </style>
   <!-- PeerJS for online WebRTC mode; async with fallback so single-player works offline -->
@@ -542,7 +534,7 @@
   <div id="menuOverlay" class="overlay">
     <div class="card">
       <h1 class="title">雷射八角籠</h1>
-      <p class="subtitle">躲開雷射，活到最後</p>
+      <p class="subtitle">躲開雷射，活到最後 · v3</p>
 
       <div class="field-row">
         <label for="playerNameInput">暱稱</label>
@@ -550,12 +542,12 @@
       </div>
 
       <div class="btn-stack">
-        <button id="btnSingle" class="btn-primary" type="button">單機模式（你 + 2 人機）</button>
+        <button id="btnSingle" class="btn-primary" type="button">單機模式（你 + 3 人機）</button>
         <button id="btnOnline" class="btn-secondary" type="button">連線模式</button>
       </div>
 
       <div class="how-to">
-        移動＋瞄準，倒數時看不見其他玩家，開火時才現身。地板每回合縮小，被雷射打中或站在地板外就淘汰。
+        移動＋瞄準，倒數時看不見其他玩家，開火時才現身。被雷射打中就淘汰，活到最後贏。
         <div class="fire-note">倒數結束時所有人同時開火！</div>
         <div class="controls-hint">電腦：WASD / 方向鍵移動，滑鼠瞄準｜手機：左半搖桿移動，右半拖曳瞄準</div>
       </div>
@@ -595,7 +587,7 @@
         <span id="lobbyRoomCode" class="room-code">------</span>
         <button id="btnCopyCode" class="btn-ghost btn-small" type="button">複製房號</button>
       </div>
-      <div id="lobbyHint" class="subtitle" style="margin: 4px 0 8px; font-size: 13px;">分享房號給朋友加入（最多 3 人）</div>
+      <div id="lobbyHint" class="subtitle" style="margin: 4px 0 8px; font-size: 13px;">分享房號給朋友加入（最多 4 人）</div>
 
       <div id="lobbyList" class="lobby-list"></div>
 
@@ -614,7 +606,7 @@
 
     <div class="hud-top-center">
       <div id="hudRound" class="round-badge">第 1 回合</div>
-      <div id="hudCountdown" class="countdown-num">6.0</div>
+      <div id="hudCountdown" class="countdown-num">5.0</div>
       <div id="hudPhase" class="phase-text">瞄準中…</div>
       <div class="hud-fire-hint">倒數結束時所有人同時開火！</div>
     </div>
@@ -625,7 +617,6 @@
       <button id="btnHudExit" class="icon-btn" type="button">選單</button>
     </div>
 
-    <div id="hudDangerPill" class="hud-danger-pill hidden">警告：你站在下一回合安全區外！</div>
     <div id="hudSpectatePill" class="hud-bottom-pill hidden">
       <span>已淘汰 — 觀戰中</span>
       <button id="btnSpectateRestart" class="btn-primary btn-small hidden" type="button">再來一局</button>
@@ -671,14 +662,13 @@
     const MUZZLE_DIST = 26;                    // Gun tip distance from fighter center
     const PERSP_Y = 0.90;                      // Slight angled top-down foreshortening
 
-    // Exact floor shrink schedule per SPEC.md
-    const FLOOR_SCALES = [1.0, 0.84, 0.70, 0.58, 0.47, 0.38, 0.32];
+    const MAX_FIGHTERS = 4;                    // Total fighters per match (4 slots)
     const FIRE_PAUSE_DURATION = 1.2;           // Seconds pause after FIRE before next round
     const BEAM_VISUAL_DURATION = 0.72;         // Seconds fired laser stays brightly visible
     const ROOM_PREFIX = 'lasercage-';
     const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-    // Distinct visual identity for the 3 fighter slots
+    // Distinct visual identity for the 4 fighter slots
     const FIGHTER_STYLES = [
       {
         hairMain: '#d94b20',
@@ -703,6 +693,14 @@
         beamColor: '#c361ff',
         dotColor: '#c361ff',
         defaultLabel: '玩家3'
+      },
+      {
+        hairMain: '#263845',
+        hairHi: '#4f738a',
+        hairStyle: 'spiky',
+        beamColor: '#46e885',
+        dotColor: '#46e885',
+        defaultLabel: '玩家4'
       }
     ];
 
@@ -717,11 +715,7 @@
     }
 
     function getRoundDuration(round) {
-      return Math.max(3.5, Number((6.0 - (round - 1) * 0.4).toFixed(2)));
-    }
-
-    function getFloorScaleForIndex(idx) {
-      return FLOOR_SCALES[Math.min(idx, FLOOR_SCALES.length - 1)];
+      return 5.0; // fixed 5-second countdown every round
     }
 
     function normalizeAngle(a) {
@@ -983,7 +977,7 @@
         return (seed - 1) / 2147483646;
       };
 
-      // 1) Green ground texture outside/under safe floor
+      // 1) Green ground texture outside the cage
       {
         const c = document.createElement('canvas');
         c.width = 96;
@@ -1098,12 +1092,9 @@
         this.round = 1;
         this.phase = 'IDLE'; // 'IDLE' | 'AIM' | 'FIRE' | 'GAMEOVER'
         this.timer = 0;
-        this.roundDuration = 6.0;
-        this.currentFloorScale = FLOOR_SCALES[0];
-        this.nextFloorScale = FLOOR_SCALES[1];
-        this.visualFloorScale = FLOOR_SCALES[0];
+        this.roundDuration = 5.0;
         this.beams = [];
-        this.winnerSlot = null; // null = ongoing, -1 = draw, 0..2 = winner slot
+        this.winnerSlot = null; // null = ongoing, -1 = draw, 0..3 = winner slot
         this.time = 0;
         this.lastBeepSec = 4;
         this.eventSeq = 0;
@@ -1119,21 +1110,20 @@
         this.winnerSlot = null;
         this.eventSeq = 0;
         this.recentEvents = [];
-        this.currentFloorScale = getFloorScaleForIndex(0);
-        this.nextFloorScale = getFloorScaleForIndex(1);
-        this.visualFloorScale = this.currentFloorScale;
 
-        // Place 3 fighters evenly on a triangle inside the safe floor
+        // Place fighters evenly at spread-out points inside the cage
+        const count = roster.length || MAX_FIGHTERS;
         const baseRot = Math.random() * Math.PI * 2;
-        const spawnR = 148;
+        const spawnR = 162;
         this.fighters = roster.map((entry, idx) => {
-          const ang = baseRot + idx * (Math.PI * 2 / 3);
+          const ang = baseRot + idx * (Math.PI * 2 / count);
           const x = Math.cos(ang) * spawnR;
           const y = Math.sin(ang) * spawnR;
           const aim = normalizeAngle(ang + Math.PI + (Math.random() - 0.5) * 0.4);
+          const style = FIGHTER_STYLES[idx % FIGHTER_STYLES.length];
           return {
             slot: idx,
-            name: entry.name || FIGHTER_STYLES[idx].defaultLabel,
+            name: entry.name || style.defaultLabel,
             isBot: !!entry.isBot,
             x,
             y,
@@ -1141,7 +1131,6 @@
             vy: 0,
             aim,
             alive: true,
-            fell: false,
             moving: false,
             bobPhase: Math.random() * Math.PI * 2,
             input: { mx: 0, my: 0, aim, hasAim: false },
@@ -1197,8 +1186,6 @@
         this.roundDuration = getRoundDuration(this.round);
         this.timer = this.roundDuration;
         this.lastBeepSec = 4;
-        this.currentFloorScale = getFloorScaleForIndex(this.round - 1);
-        this.nextFloorScale = getFloorScaleForIndex(this.round);
         this.beams = [];
 
         for (const f of this.fighters) {
@@ -1233,9 +1220,6 @@
         if (this.phase === 'IDLE') return;
         dt = Math.min(dt, 0.05);
         this.time += dt;
-
-        // Smooth visual floor shrink interpolation
-        this.visualFloorScale += (this.currentFloorScale - this.visualFloorScale) * Math.min(1, dt * 11);
 
         // Age active beams
         for (const b of this.beams) {
@@ -1350,16 +1334,9 @@
         this.phase = 'FIRE';
         this.timer = FIRE_PAUSE_DURATION;
 
-        // Shrink safe floor to nextFloorScale simultaneously at FIRE
-        const prevScale = this.currentFloorScale;
-        this.currentFloorScale = this.nextFloorScale;
-        if (this.currentFloorScale < prevScale) {
-          this._emit('floor_shrink', { fromScale: prevScale, toScale: this.currentFloorScale });
-        }
-
         const aliveAtFire = this.fighters.filter(f => f.alive);
         this.beams = [];
-        const eliminatedSet = new Map(); // slot -> 'beam' | 'fall'
+        const eliminatedSet = new Map(); // slot -> 'beam'
 
         // 1) All alive fighters fire simultaneously to the cage wall
         for (const shooter of aliveAtFire) {
@@ -1374,7 +1351,7 @@
             y0: shooter.y + dy * startDist,
             x1: hitWall.x,
             y1: hitWall.y,
-            color: FIGHTER_STYLES[shooter.slot].beamColor,
+            color: FIGHTER_STYLES[shooter.slot % FIGHTER_STYLES.length].beamColor,
             age: 0
           });
 
@@ -1389,25 +1366,13 @@
 
         this._emit('fire', { count: this.beams.length });
 
-        // 2) Anyone standing outside the new safe floor is also eliminated (falls)
-        const safeRadius = R_CAGE * this.currentFloorScale;
-        for (const f of aliveAtFire) {
-          if (!isInsideOctagon(f.x, f.y, safeRadius)) {
-            if (!eliminatedSet.has(f.slot)) {
-              eliminatedSet.set(f.slot, 'fall');
-            }
-            f.fell = true;
-          }
-        }
-
-        // 3) Apply eliminations simultaneously
+        // 2) Apply beam eliminations simultaneously
         for (const [slot, reason] of eliminatedSet.entries()) {
           const f = this.fighters[slot];
           f.alive = false;
           f.moving = false;
           f.vx = 0;
           f.vy = 0;
-          if (reason === 'fall') f.fell = true;
           this._emit('elim', { slot, reason, x: f.x, y: f.y });
         }
 
@@ -1435,17 +1400,15 @@
         const chosen = seenOthers[Math.floor(Math.random() * seenOthers.length)];
         mem.targetSlot = chosen.slot;
 
-        const safeRadius = R_CAGE * this.nextFloorScale;
-        const safeAp = safeRadius * COS_PI_8;
-        const guessAp = Math.max(FIGHTER_R, safeAp - FIGHTER_R * 1.1);
+        const guessAp = Math.max(FIGHTER_R, APOTHEM_CAGE - FIGHTER_R * 1.1);
 
-        // Start from target's last-seen position (spawn or previous FIRE), pulled into safe zone
+        // Start from target's last-seen position (spawn or previous FIRE), inside cage bounds
         const base = { x: chosen.x, y: chosen.y };
         clampToOctagon(base, guessAp);
 
         // Add human-like movement guess representing where unseen opponent might wander
         const roundIdx = Math.min(this.round - 1, 6);
-        const maxDrift = Math.min(guessAp * 0.85, Math.max(42, 118 - roundIdx * 10));
+        const maxDrift = Math.min(guessAp * 0.75, Math.max(46, 122 - roundIdx * 11));
         const driftAngle = Math.random() * Math.PI * 2;
         const driftDist = Math.sqrt(Math.random()) * maxDrift;
         const guess = {
@@ -1470,14 +1433,12 @@
           return;
         }
 
-        const safeRadius = R_CAGE * this.nextFloorScale;
-        const safeAp = safeRadius * COS_PI_8;
-        const marginAp = Math.max(FIGHTER_R * 1.15, safeAp - FIGHTER_R * 1.45);
+        const marginAp = Math.max(FIGHTER_R * 1.15, APOTHEM_CAGE - FIGHTER_R * 1.45);
 
-        // Pick or refresh wander waypoint inside next safe floor (no live opponent knowledge)
+        // Pick or refresh wander waypoint inside the cage (no live opponent knowledge)
         mem.wpTimer -= dt;
         const distToWp = Math.hypot(mem.wpX - bot.x, mem.wpY - bot.y);
-        if (mem.wpTimer <= 0 || distToWp < 26 || !isInsideOctagon(mem.wpX, mem.wpY, safeRadius * 0.88)) {
+        if (mem.wpTimer <= 0 || distToWp < 26 || !isInsideOctagon(mem.wpX, mem.wpY, R_CAGE * 0.88)) {
           mem.wpTimer = 0.85 + Math.random() * 0.95;
           if (Math.random() < 0.35) mem.strafeSign *= -1;
           let bestX = 0, bestY = 0, bestScore = -Infinity;
@@ -1486,7 +1447,7 @@
             const r = Math.sqrt(Math.random()) * Math.max(24, marginAp * 0.92);
             const cx = Math.cos(a) * r;
             const cy = Math.sin(a) * r;
-            if (!isInsideOctagon(cx, cy, safeRadius * 0.88)) continue;
+            if (!isInsideOctagon(cx, cy, R_CAGE * 0.88)) continue;
             const moveDist = Math.hypot(cx - bot.x, cy - bot.y);
             let minSeenD = Infinity;
             for (const s of seenOthers) {
@@ -1548,16 +1509,15 @@
           steerY = steerY * 0.3 + mem.dashY * 1.9;
         }
 
-        // Strong pull back inside the NEXT safe floor boundary
+        // Gentle pull away from the outer cage fence walls so bots don't get stuck on edges
         for (let i = 0; i < 8; i++) {
           const n = OCT_NORMALS[i];
           const proj = bot.x * n.x + bot.y * n.y;
-          const softLimit = marginAp * 0.86;
+          const softLimit = marginAp * 0.88;
           if (proj > softLimit) {
-            const urgency = clamp((proj - softLimit) / Math.max(24, safeAp - softLimit), 0, 2.5);
-            const timeBoost = this.timer < 2.2 ? 2.8 : 1.4;
-            steerX -= n.x * urgency * timeBoost;
-            steerY -= n.y * urgency * timeBoost;
+            const urgency = clamp((proj - softLimit) / Math.max(24, APOTHEM_CAGE - softLimit), 0, 2.0);
+            steerX -= n.x * urgency * 1.4;
+            steerY -= n.y * urgency * 1.4;
           }
         }
 
@@ -1617,8 +1577,6 @@
           phase: this.phase,
           timer: Number(this.timer.toFixed(3)),
           roundDuration: this.roundDuration,
-          currentFloorScale: this.currentFloorScale,
-          nextFloorScale: this.nextFloorScale,
           winnerSlot: this.winnerSlot,
           fighters: this.fighters.map(f => ({
             slot: f.slot,
@@ -1628,7 +1586,6 @@
             y: Number(f.y.toFixed(2)),
             aim: Number(f.aim.toFixed(4)),
             alive: f.alive,
-            fell: f.fell,
             moving: f.moving,
             bobPhase: Number(f.bobPhase.toFixed(2))
           })),
@@ -1647,14 +1604,13 @@
     }
 
     // =========================================================================
-    // 5. VISUAL EFFECTS (Particles, Floating Text, Confetti, Floor Ring Drop)
+    // 5. VISUAL EFFECTS (Particles, Floating Text, Confetti)
     // =========================================================================
     class EffectsManager {
       constructor() {
         this.particles = [];
         this.popups = [];
         this.confetti = [];
-        this.floorGhosts = [];
         this.shakeTime = 0;
         this.shakeAmp = 0;
       }
@@ -1663,7 +1619,6 @@
         this.particles = [];
         this.popups = [];
         this.confetti = [];
-        this.floorGhosts = [];
         this.shakeTime = 0;
         this.shakeAmp = 0;
       }
@@ -1712,15 +1667,6 @@
         });
       }
 
-      spawnFloorShrinkGhost(fromScale, toScale) {
-        this.floorGhosts.push({
-          fromScale,
-          toScale,
-          life: 0,
-          maxLife: 0.48
-        });
-      }
-
       spawnConfetti() {
         const colors = ['#ff6b42', '#ffd84d', '#35d8ff', '#5be88e', '#d678ff', '#ffffff'];
         for (let i = 0; i < 85; i++) {
@@ -1763,14 +1709,6 @@
           pop.life += dt;
           if (pop.life >= pop.maxLife) {
             this.popups.splice(i, 1);
-          }
-        }
-
-        for (let i = this.floorGhosts.length - 1; i >= 0; i--) {
-          const fg = this.floorGhosts[i];
-          fg.life += dt;
-          if (fg.life >= fg.maxLife) {
-            this.floorGhosts.splice(i, 1);
           }
         }
 
@@ -1919,43 +1857,17 @@
         // 2) Outer concrete pad / dark rim shadow outside the cage fence
         this._drawOuterBaseBorder(ctx);
 
-        // 3) Dark-green cage floor pit (visible when safe floor shrinks)
-        this._traceOctagon(ctx, R_CAGE);
-        ctx.fillStyle = this.patterns.greenGround || '#3e5d43';
-        ctx.fill();
-        // Slight dark tint inside cage pit to emphasize depth
-        ctx.fillStyle = 'rgba(16, 30, 20, 0.24)';
-        ctx.fill();
-
-        // 4) Back fence walls (upper 5 walls behind floor/fighters)
+        // 3) Back fence walls (upper 5 walls behind floor/fighters)
         // Indices: 3->4 (left), 4->5 (upper-left), 5->6 (top), 6->7 (upper-right), 7->0 (right)
         const backEdges = [5, 4, 6, 3, 7];
         for (const edge of backEdges) {
           this._drawFencePanel(ctx, edge, false);
         }
 
-        // 5) Falling outer-ring ghost animation when floor shrinks
-        for (const fg of fx.floorGhosts) {
-          const t = fg.life / fg.maxLife;
-          ctx.save();
-          ctx.globalAlpha = (1 - t) * 0.42;
-          const drop = t * 18 * this.scale;
-          ctx.translate(0, drop);
-          this._traceOctagon(ctx, R_CAGE * fg.fromScale);
-          ctx.fillStyle = '#6d5768';
-          ctx.fill();
-          ctx.restore();
-        }
+        // 4) Full octagon cage floor platform (purple-grey panels + lighter grey center, never shrinks)
+        this._drawCageFloor(ctx);
 
-        // 6) Active safe floor platform (purple-grey panels + lighter grey center octagon)
-        this._drawSafeFloor(ctx, state.visualFloorScale);
-
-        // 7) Next safe floor warning outline & hazard zone during AIM phase
-        if (state.phase === 'AIM') {
-          this._drawNextBoundaryWarning(ctx, state.visualFloorScale, state.nextFloorScale, state.timer, state.time);
-        }
-
-        // 8) Own dashed aim line (ONLY local player's aim is visible!)
+        // 5) Own dashed aim line (ONLY local player's aim is visible!)
         if (state.phase === 'AIM' && localSlot >= 0 && localSlot < state.fighters.length) {
           const me = state.fighters[localSlot];
           if (me && me.alive) {
@@ -2038,21 +1950,12 @@
         ctx.restore();
       }
 
-      _drawSafeFloor(ctx, floorScale) {
-        const r = R_CAGE * floorScale;
-        if (r < 4) return;
+      _drawCageFloor(ctx) {
+        const r = R_CAGE;
 
         ctx.save();
 
-        // Drop shadow beneath the safe floor platform
-        ctx.save();
-        ctx.translate(0, 6 * this.scale);
-        this._traceOctagon(ctx, r * 1.005);
-        ctx.fillStyle = 'rgba(8, 16, 11, 0.48)';
-        ctx.fill();
-        ctx.restore();
-
-        // Outer purple-grey metal octagon
+        // Outer purple-grey metal octagon (full usable floor)
         this._traceOctagon(ctx, r);
         ctx.fillStyle = this.patterns.outerMetal || '#6d5768';
         ctx.fill();
@@ -2086,7 +1989,7 @@
         ctx.lineWidth = Math.max(2, 3 * this.scale);
         ctx.stroke();
 
-        // Lighter grey centre octagon (~55% of safe floor)
+        // Lighter grey centre octagon (~56% of floor)
         const innerR = r * 0.56;
         this._traceOctagon(ctx, innerR);
         ctx.fillStyle = this.patterns.innerMetal || '#8b949d';
@@ -2116,44 +2019,6 @@
         ctx.lineWidth = Math.max(1, 1.5 * this.scale);
         ctx.stroke();
 
-        ctx.restore();
-      }
-
-      _drawNextBoundaryWarning(ctx, currentScale, nextScale, timer, time) {
-        const nextR = R_CAGE * nextScale;
-        const currR = R_CAGE * currentScale;
-        const pulse = 0.55 + 0.45 * Math.sin(time * (timer < 2.0 ? 11 : 5));
-
-        ctx.save();
-        // If floor is shrinking next round, shade the danger band outside nextScale
-        if (nextScale < currentScale - 0.005) {
-          ctx.beginPath();
-          for (let i = 0; i < 8; i++) {
-            const p = this._octBasePt(i, currR);
-            if (i === 0) ctx.moveTo(p.x, p.y);
-            else ctx.lineTo(p.x, p.y);
-          }
-          ctx.closePath();
-          // Cut out inner safe octagon using even-odd fill rule
-          for (let i = 7; i >= 0; i--) {
-            const p = this._octBasePt(i, nextR);
-            if (i === 7) ctx.moveTo(p.x, p.y);
-            else ctx.lineTo(p.x, p.y);
-          }
-          ctx.closePath();
-          const tintAlpha = (timer < 2.0 ? 0.24 : 0.13) + pulse * 0.09;
-          ctx.fillStyle = `rgba(255, 68, 52, ${tintAlpha.toFixed(3)})`;
-          ctx.fill('evenodd');
-        }
-
-        // Glowing dashed warning outline at next safe boundary
-        this._traceOctagon(ctx, nextR);
-        ctx.strokeStyle = `rgba(255, 198, 72, ${(0.55 + pulse * 0.4).toFixed(3)})`;
-        ctx.lineWidth = Math.max(2, 3.2 * this.scale);
-        ctx.setLineDash([10 * this.scale, 7 * this.scale]);
-        ctx.lineDashOffset = -time * 28 * this.scale;
-        ctx.stroke();
-        ctx.setLineDash([]);
         ctx.restore();
       }
 
@@ -2450,6 +2315,17 @@
           ctx.arc(hx - 3.5 * sc, hy - 3.5 * sc, 4.2 * sc, 0, Math.PI * 2);
           ctx.arc(hx + 3.5 * sc, hy - 2.5 * sc, 3.6 * sc, 0, Math.PI * 2);
           ctx.fill();
+        } else if (style.hairStyle === 'spiky') {
+          ctx.fillStyle = style.hairMain;
+          ctx.beginPath();
+          ctx.moveTo(hx - 6 * sc, hy - 5 * sc);
+          ctx.lineTo(hx - 2.5 * sc, hy - 13 * sc);
+          ctx.lineTo(hx + 0.5 * sc, hy - 7.5 * sc);
+          ctx.lineTo(hx + 4.5 * sc, hy - 12.5 * sc);
+          ctx.lineTo(hx + 6.5 * sc, hy - 4.5 * sc);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
         } else {
           ctx.fillStyle = style.hairHi;
           ctx.beginPath();
@@ -2995,9 +2871,15 @@
               setTimeout(() => conn.close(), 120);
               return;
             }
-            const freeSlot = !this.guestConns.has(1) ? 1 : (!this.guestConns.has(2) ? 2 : null);
+            let freeSlot = null;
+            for (let s = 1; s < MAX_FIGHTERS; s++) {
+              if (!this.guestConns.has(s)) {
+                freeSlot = s;
+                break;
+              }
+            }
             if (freeSlot === null) {
-              conn.send({ type: 'reject', reason: '此房間人數已滿（最多 3 人）。' });
+              conn.send({ type: 'reject', reason: `此房間人數已滿（最多 ${MAX_FIGHTERS} 人）。` });
               setTimeout(() => conn.close(), 120);
               return;
             }
@@ -3125,7 +3007,7 @@
         const list = [
           { slot: 0, roleLabel: '房主', name: this.myName, connected: true }
         ];
-        for (const s of [1, 2]) {
+        for (let s = 1; s < MAX_FIGHTERS; s++) {
           const g = this.guestConns.get(s);
           list.push({
             slot: s,
@@ -3145,12 +3027,14 @@
         const roster = [
           { slot: 0, name: this.myName || '房主', isBot: false }
         ];
-        for (const s of [1, 2]) {
+        let botNum = 0;
+        for (let s = 1; s < MAX_FIGHTERS; s++) {
           const g = this.guestConns.get(s);
           if (g) {
             roster.push({ slot: s, name: g.name, isBot: false });
           } else {
-            roster.push({ slot: s, name: '人機', isBot: true });
+            botNum += 1;
+            roster.push({ slot: s, name: `人機 ${botNum}`, isBot: true });
           }
         }
         return roster;
@@ -3251,7 +3135,6 @@
       btnHudMute: document.getElementById('btnHudMute'),
       btnHudFs: document.getElementById('btnHudFs'),
       btnHudExit: document.getElementById('btnHudExit'),
-      hudDangerPill: document.getElementById('hudDangerPill'),
       hudSpectatePill: document.getElementById('hudSpectatePill'),
       btnSpectateRestart: document.getElementById('btnSpectateRestart'),
       gameoverOverlay: document.getElementById('gameoverOverlay'),
@@ -3282,30 +3165,25 @@
     const guestRenderState = {
       round: 1,
       phase: 'AIM',
-      timer: 6.0,
-      roundDuration: 6.0,
-      currentFloorScale: 1.0,
-      nextFloorScale: 0.84,
-      visualFloorScale: 1.0,
+      timer: 5.0,
+      roundDuration: 5.0,
       winnerSlot: null,
       time: 0,
       fighters: [],
       beams: []
     };
 
-    // Menu preview backdrop state
+    // Menu preview backdrop state (4 fighters spread around full cage)
     const previewState = {
       round: 1,
       phase: 'IDLE',
       timer: 6,
-      currentFloorScale: 0.84,
-      nextFloorScale: 0.70,
-      visualFloorScale: 0.84,
       time: 0,
       fighters: [
-        { slot: 0, name: '玩家', alive: true, x: -75, y: -35, aim: 0.35, moving: false, bobPhase: 0 },
-        { slot: 1, name: '人機 1', alive: true, x: 92, y: -42, aim: 2.55, moving: false, bobPhase: 1 },
-        { slot: 2, name: '人機 2', alive: true, x: 18, y: 95, aim: -1.85, moving: false, bobPhase: 2 }
+        { slot: 0, name: '玩家', alive: true, x: -115, y: -95, aim: 0.65, moving: false, bobPhase: 0 },
+        { slot: 1, name: '人機 1', alive: true, x: 118, y: -88, aim: 2.35, moving: false, bobPhase: 1 },
+        { slot: 2, name: '人機 2', alive: true, x: 108, y: 102, aim: -2.35, moving: false, bobPhase: 2 },
+        { slot: 3, name: '人機 3', alive: true, x: -112, y: 98, aim: -0.75, moving: false, bobPhase: 3 }
       ],
       beams: []
     };
@@ -3320,8 +3198,6 @@
         for (const b of srcBeams) {
           fx.spawnWallSparks(b.x1, b.y1, b.color);
         }
-      } else if (ev.kind === 'floor_shrink') {
-        fx.spawnFloorShrinkGhost(ev.fromScale, ev.toScale);
       } else if (ev.kind === 'elim') {
         sound.playElimBuzz();
         const style = FIGHTER_STYLES[ev.slot % FIGHTER_STYLES.length];
@@ -3350,10 +3226,9 @@
         ui.lobbyStatus.classList.remove('error');
 
         ui.lobbyList.innerHTML = '';
-        let humanCount = 0;
+        const humanCount = players.filter(p => p.connected).length;
         for (const p of players) {
-          if (p.connected) humanCount++;
-          const style = FIGHTER_STYLES[p.slot];
+          const style = FIGHTER_STYLES[p.slot % FIGHTER_STYLES.length];
           const row = document.createElement('div');
           row.className = 'lobby-slot';
           const left = document.createElement('div');
@@ -3364,7 +3239,7 @@
           const nameSpan = document.createElement('span');
           nameSpan.textContent = p.connected
             ? `${p.name}`
-            : (p.slot === 2 ? '等待加入（開始後自動補人機）' : '等待玩家加入…');
+            : ((humanCount >= 2 || p.slot >= 2) ? '等待加入（開始後自動補人機）' : '等待玩家加入…');
           if (!p.connected) nameSpan.style.color = '#8fa096';
           left.appendChild(dot);
           left.appendChild(nameSpan);
@@ -3379,11 +3254,12 @@
         }
 
         if (isHost) {
+          const emptyBots = Math.max(0, MAX_FIGHTERS - humanCount);
           ui.btnStartOnline.classList.remove('hidden');
           ui.btnStartOnline.disabled = humanCount < 2;
           ui.lobbyHint.textContent = humanCount < 2
             ? '至少需要 2 位玩家加入才能開始遊戲'
-            : (humanCount === 2 ? '可開始遊戲（第 3 格將自動補人機）' : '人數已滿，可開始遊戲！');
+            : (emptyBots > 0 ? `可開始遊戲（其餘 ${emptyBots} 格將自動補人機）` : `人數已滿（${MAX_FIGHTERS} 人），可開始遊戲！`);
         } else {
           ui.btnStartOnline.classList.add('hidden');
           ui.lobbyHint.textContent = '等待房主開始遊戲…';
@@ -3400,9 +3276,6 @@
         guestRenderState.round = 1;
         guestRenderState.phase = 'AIM';
         guestRenderState.timer = getRoundDuration(1);
-        guestRenderState.currentFloorScale = FLOOR_SCALES[0];
-        guestRenderState.nextFloorScale = FLOOR_SCALES[1];
-        guestRenderState.visualFloorScale = FLOOR_SCALES[0];
         guestRenderState.winnerSlot = null;
         guestRenderState.beams = [];
         guestRenderState.fighters = roster.map((r, i) => ({
@@ -3416,7 +3289,6 @@
           aim: 0,
           taim: 0,
           alive: true,
-          fell: false,
           moving: false,
           bobPhase: 0,
           initialized: false
@@ -3432,8 +3304,6 @@
         guestRenderState.phase = snap.phase;
         guestRenderState.timer = snap.timer;
         guestRenderState.roundDuration = snap.roundDuration;
-        guestRenderState.currentFloorScale = snap.currentFloorScale;
-        guestRenderState.nextFloorScale = snap.nextFloorScale;
         guestRenderState.winnerSlot = snap.winnerSlot;
         guestRenderState.beams = snap.beams || [];
 
@@ -3447,7 +3317,6 @@
             gf.name = sf.name;
             gf.isBot = sf.isBot;
             gf.alive = sf.alive;
-            gf.fell = sf.fell;
             gf.moving = sf.moving;
             gf.bobPhase = sf.bobPhase;
             gf.tx = sf.x;
@@ -3474,7 +3343,7 @@
       },
 
       onPlayerDropped(slot) {
-        // Convert disconnected guest into a bot on host so the other 2 players can finish cleanly
+        // Convert disconnected guest into a bot on host so remaining players can finish cleanly
         const f = engine.fighters[slot];
         if (f && f.alive) {
           f.isBot = true;
@@ -3548,7 +3417,8 @@
       engine.startMatch([
         { name: playerName, isBot: false },
         { name: '人機 1', isBot: true },
-        { name: '人機 2', isBot: true }
+        { name: '人機 2', isBot: true },
+        { name: '人機 3', isBot: true }
       ]);
       showScreen('GAME');
     }
@@ -3736,12 +3606,8 @@
         ui.aliveList._lastHtml = html;
       }
 
-      // Safe-zone warning pill & spectator pill for local player
+      // Spectator pill for local player when eliminated
       const me = state.fighters[localSlot];
-      const outsideNext = state.phase === 'AIM' && me && me.alive &&
-        !isInsideOctagon(me.x, me.y, R_CAGE * state.nextFloorScale);
-      ui.hudDangerPill.classList.toggle('hidden', !outsideNext);
-
       const spectating = (state.phase === 'AIM' || state.phase === 'FIRE') && me && !me.alive;
       ui.hudSpectatePill.classList.toggle('hidden', !spectating);
       ui.btnSpectateRestart.classList.toggle('hidden', appMode !== 'SINGLE');
@@ -3814,7 +3680,6 @@
         renderer.render(engine, fx, localSlot, controls);
       } else if (appMode === 'ONLINE_GUEST') {
         guestRenderState.time += dt;
-        guestRenderState.visualFloorScale += (guestRenderState.currentFloorScale - guestRenderState.visualFloorScale) * Math.min(1, dt * 11);
 
         // Interpolate guest-rendered fighters smoothly between 20Hz host snapshots
         for (const gf of guestRenderState.fighters) {
@@ -3848,9 +3713,10 @@
       } else {
         // Menu atmospheric arena preview
         previewState.time += dt;
-        previewState.fighters[0].aim = 0.35 + Math.sin(previewState.time * 0.7) * 0.45;
-        previewState.fighters[1].aim = 2.55 + Math.cos(previewState.time * 0.6) * 0.4;
-        previewState.fighters[2].aim = -1.85 + Math.sin(previewState.time * 0.8 + 1) * 0.4;
+        previewState.fighters[0].aim = 0.65 + Math.sin(previewState.time * 0.7) * 0.45;
+        previewState.fighters[1].aim = 2.35 + Math.cos(previewState.time * 0.6) * 0.4;
+        previewState.fighters[2].aim = -2.35 + Math.sin(previewState.time * 0.8 + 1) * 0.4;
+        previewState.fighters[3].aim = -0.75 + Math.cos(previewState.time * 0.75 + 2) * 0.4;
         renderer.render(previewState, fx, -1, null);
       }
 
@@ -3869,7 +3735,8 @@
       GameEngine,
       ArenaRenderer,
       NetManager,
-      FLOOR_SCALES,
+      MAX_FIGHTERS,
+      FIGHTER_STYLES,
       R_CAGE,
       APOTHEM_CAGE,
       FIGHTER_R,
