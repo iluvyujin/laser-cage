@@ -720,7 +720,7 @@
   <div id="menuOverlay" class="overlay">
     <div class="card">
       <h1 class="title">雷射八角籠</h1>
-      <p class="subtitle">躲開雷射，活到最後 · v4</p>
+      <p class="subtitle">躲開雷射，活到最後 · v5</p>
 
       <div class="field-row">
         <label for="playerNameInput">暱稱</label>
@@ -871,13 +871,14 @@
     const BEAM_VISUAL_DURATION = 0.72;         // Seconds fired laser stays brightly visible
     const MQTT_TOPIC_PREFIX = 'lasercage';
     const MQTT_BROKERS = [
+      'wss://mqtt.eclipseprojects.io:443/mqtt',
       'wss://broker.emqx.io:8084/mqtt',
       'wss://broker.hivemq.com:8884/mqtt',
       'wss://test.mosquitto.org:8081/mqtt'
     ];
     const JOIN_TIMEOUT_MS = 10000;
     const HOST_CONNECT_TIMEOUT_MS = 10000;
-    const BROKER_TRY_TIMEOUT_MS = 3200;
+    const BROKER_TRY_TIMEOUT_MS = 6000;
     const GUEST_PROBE_STAGGER_MS = 2200;
     const GUEST_JOIN_RETRY_MS = 1200;
     const HEARTBEAT_INTERVAL_MS = 1500;
